@@ -16,6 +16,7 @@ import { SyncSection } from './SyncSection';
 import type { SyncController, SyncState } from '../sync/controller';
 import { NumberField } from './NumberField';
 import { Slider } from './Slider';
+import { selectedCategories, toggleCase, toggleCategory } from '../lib/caseSelection';
 
 interface Props {
   settings: Settings;
@@ -45,20 +46,7 @@ type SectionProps = { settings: Settings; update: (patch: Partial<Settings>) => 
 function CasesSection({ settings, update }: SectionProps) {
   const on = new Set(settings.cases);
   const allOn = CASE_IDS.every((id) => on.has(id));
-  const set = (ids: Set<CaseId>) => update({ cases: CASE_IDS.filter((c) => ids.has(c)) });
-  const toggle = (id: CaseId) => {
-    const next = new Set(on);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    set(next);
-  };
-  /** A category on (all its cases picked) is switched off; otherwise its cases are added. */
-  const toggleCategory = (ids: CaseId[]) => {
-    const categoryOn = ids.every((id) => on.has(id));
-    const next = new Set(on);
-    ids.forEach((id) => (categoryOn ? next.delete(id) : next.add(id)));
-    set(next);
-  };
+  const categoriesOn = new Set(selectedCategories(settings.cases));
   return (
     <section className="card">
       <h3>Practice</h3>
@@ -69,18 +57,25 @@ function CasesSection({ settings, update }: SectionProps) {
             {allOn ? 'Deselect all' : 'Select all'}
           </button>
           <span className="chip-sep" aria-hidden="true" />
-          {CASE_GROUPS.map((g) => {
-            const categoryOn = g.ids.every((id) => on.has(id));
-            return (
-              <button key={g.label} className={`chip-btn ${categoryOn ? 'on' : ''}`} onClick={() => toggleCategory(g.ids)} aria-pressed={categoryOn}>
-                {g.label}
-              </button>
-            );
-          })}
+          {CASE_GROUPS.map((g) => (
+            <button
+              key={g.label}
+              className={`chip-btn ${categoriesOn.has(g.label) ? 'on' : ''}`}
+              onClick={() => update({ cases: toggleCategory(settings.cases, g.label) })}
+              aria-pressed={categoriesOn.has(g.label)}
+            >
+              {g.label}
+            </button>
+          ))}
         </div>
         <div className="case-grid">
           {CASE_IDS.map((id) => (
-            <button key={id} className={`case-toggle ${on.has(id) ? 'on' : ''}`} onClick={() => toggle(id)} aria-pressed={on.has(id)}>
+            <button
+              key={id}
+              className={`case-toggle ${on.has(id) ? 'on' : ''}`}
+              onClick={() => update({ cases: toggleCase(settings.cases, id) })}
+              aria-pressed={on.has(id)}
+            >
               {id}
             </button>
           ))}
