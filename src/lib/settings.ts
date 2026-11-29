@@ -37,6 +37,8 @@ export interface Settings {
   view: View;
   /** Turn the picture so the front face is seen more head-on, or show it corner-on. */
   cubeAngle: 'front' | 'corner';
+  /** Shift and turn the picture a little for each case, like a real cube in your hands. */
+  varyCube: boolean;
   faceLabels: boolean;
   f2l: 'color' | 'gray';
   theme: 'auto' | 'dark' | 'light';
@@ -68,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   colors: DEFAULT_COLORS,
   view: 'FR',
   cubeAngle: 'front',
+  varyCube: false,
   faceLabels: true,
   f2l: 'color',
   theme: 'auto',
@@ -148,6 +151,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     colors,
     view: pick(raw.view, ['FR', 'LF'] as const, d.view),
     cubeAngle: pick(raw.cubeAngle, ['front', 'corner'] as const, d.cubeAngle),
+    varyCube: bool(raw.varyCube, d.varyCube),
     faceLabels: bool(raw.faceLabels, d.faceLabels),
     f2l: pick(raw.f2l, ['color', 'gray'] as const, d.f2l),
     theme: pick(raw.theme, ['auto', 'dark', 'light'] as const, d.theme),

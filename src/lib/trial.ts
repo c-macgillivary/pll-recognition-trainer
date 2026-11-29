@@ -45,6 +45,22 @@ export interface Trial {
   pattern: Six;
   patternKey: string;
   group: GroupId;
+  /** How the picture is shifted and turned for this case, when that setting is on. */
+  variation?: Variation;
+}
+
+/** A small shift and turn of the cube picture: degrees, and percent of the picture's size. */
+export interface Variation {
+  yaw: number;
+  pitch: number;
+  roll: number;
+  x: number;
+  y: number;
+}
+
+export function randomVariation(rand: () => number = Math.random): Variation {
+  const spread = (max: number) => Math.round((rand() * 2 - 1) * max * 10) / 10;
+  return { yaw: spread(6), pitch: spread(4), roll: spread(6), x: spread(5), y: spread(4) };
 }
 
 const unique = (xs: number[]) => [...new Set(xs)];
@@ -217,6 +233,7 @@ export function generateTrial(
     pattern,
     patternKey: viewKey(pattern),
     group: groupOf(pattern).group,
+    variation: randomVariation(rand),
   };
 }
 

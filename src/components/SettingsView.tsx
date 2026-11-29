@@ -337,6 +337,9 @@ function AppearanceSection({ settings, update }: SectionProps) {
           ]}
         />
       </div>
+      <Check checked={settings.varyCube} onChange={(varyCube) => update({ varyCube })}>
+        Move and turn the cube a little for each case, like picking up a real cube mid-solve
+      </Check>
       <Check checked={settings.faceLabels} onChange={(faceLabels) => update({ faceLabels })}>
         Label the faces under the cube (Front / Right)
       </Check>

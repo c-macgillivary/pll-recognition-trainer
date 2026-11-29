@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { ColorKey } from '../cube/colors';
 
 export interface FaceSpec {
@@ -32,6 +33,7 @@ interface Props {
   /** Leave room for the flaps even when they aren't shown, so the cube doesn't move. */
   reserveFlaps?: boolean;
   className?: string;
+  style?: CSSProperties;
   title?: string;
 }
 
@@ -78,6 +80,7 @@ export function IsoCube({
   flaps,
   reserveFlaps,
   className,
+  style,
   title,
 }: Props) {
   const P = projector(yaw, pitch);
@@ -150,6 +153,7 @@ export function IsoCube({
   return (
     <svg
       className={className}
+      style={style}
       viewBox={`${minX.toFixed(3)} ${minY.toFixed(3)} ${(maxX - minX).toFixed(3)} ${(maxY - minY + labelH).toFixed(3)}`}
       role="img"
       aria-label={title ?? 'Cube'}

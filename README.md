@@ -43,7 +43,8 @@ After a miss you see the hidden sides, the answer, and the recognition rule for 
   sides (bookends, double bars, lone lights…)
 - **Sessions**: set a number of cases and get a summary at the end; `0` is endless
 - **Your algorithms**: enter the algs you use, and the AUF answers match them
-- **Colours**: your colour scheme, cross colour(s) and cube angle
+- **Cube picture**: your colour scheme, cross colour(s), cube angle, and an option to move and
+  turn the cube a little for each case, like a real solve
 - **Stats**: per case and per group, averages and your most common mix-ups
 - **Backups**: export and import your settings and stats
 - **Google sync**: optional, to keep everything in sync across devices

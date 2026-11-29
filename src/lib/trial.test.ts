@@ -216,3 +216,18 @@ describe('targeted mode', () => {
     expect(n).toBeGreaterThan(20);
   });
 });
+
+describe('cube picture variation', () => {
+  it('is off by default, and stays small', () => {
+    expect(sanitizeSettings({}).varyCube).toBe(false);
+    expect(sanitizeSettings({ varyCube: true }).varyCube).toBe(true);
+    for (let i = 0; i < 200; i++) {
+      const v = generateTrial(sanitizeSettings({}), [], null).variation!;
+      expect(Math.abs(v.yaw)).toBeLessThanOrEqual(6);
+      expect(Math.abs(v.pitch)).toBeLessThanOrEqual(4);
+      expect(Math.abs(v.roll)).toBeLessThanOrEqual(6);
+      expect(Math.abs(v.x)).toBeLessThanOrEqual(5);
+      expect(Math.abs(v.y)).toBeLessThanOrEqual(4);
+    }
+  });
+});

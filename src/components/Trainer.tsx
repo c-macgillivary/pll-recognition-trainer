@@ -465,6 +465,8 @@ export function Trainer(props: Props) {
   const orient = shown?.orient ?? IDLE_ORIENT;
   const main = viewSetup(settings);
   const hiddenFaces = viewFaces(settings.view, true);
+  // The picture's shift and turn belong to the case, so they stay put through a reveal or pause.
+  const vary = settings.varyCube ? shown?.variation : undefined;
 
   const toggle = (label: string, on: boolean, patch: Partial<Settings>, hint: string, disabled = false) => (
     <button
@@ -522,8 +524,9 @@ export function Trainer(props: Props) {
             up={orient.up}
             colors={settings.colors}
             f2lGray={settings.f2l === 'gray'}
-            yaw={main.yaw}
-            pitch={main.pitch}
+            yaw={main.yaw + (vary?.yaw ?? 0)}
+            pitch={main.pitch + (vary?.pitch ?? 0)}
+            style={vary ? { transform: `translate(${vary.x}%, ${vary.y}%) rotate(${vary.roll}deg)` } : undefined}
             labels={main.labels}
             frontLabel={main.frontLabel}
             flaps={
