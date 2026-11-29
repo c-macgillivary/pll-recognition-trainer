@@ -2,7 +2,7 @@ import { AUF_PREFERENCE, aufCost, aufPairs, CASE_IDS, CASES, makeState, type Cas
 import { algTextsFor, exactsFor } from '../cube/algs';
 import { randomOrientation, type Orientation } from '../cube/colors';
 import { asksPost, asksPre, aufModeOf, type Settings, type View } from './settings';
-import { targetWeights, targetWeightsBy, type Attempt } from './stats';
+import { targetWeightsBy, type Attempt } from './stats';
 import { GROUPS, groupOf, viewKey, viewOf, type GroupId, type Six } from '../cube/recognition';
 import type { Answer } from './input';
 
@@ -124,7 +124,7 @@ export function viewOptions(settings: Settings): ViewOption[] {
 }
 
 /**
- * Practising selected groups: the chance of each allowed view. Random gives every view the
+ * The chance of each allowed view (a case seen from one angle). Random gives every view the
  * same chance; targeted favours the views you're slow at or miss.
  */
 export function viewProbabilities(
@@ -145,21 +145,22 @@ export function viewProbabilities(
   return options.map((option, i) => ({ option, p: raw[i] / total }));
 }
 
+/**
+ * Targeted mode and group practice deal a view (a case from one particular angle); plain
+ * random mode deals a case, then any angle of it.
+ */
+const dealsViews = (s: Settings) => s.mode === 'targeted' || !allGroups(s);
+
 /** Probability of each case coming up next. */
 export function caseProbabilities(settings: Settings, attempts: Attempt[], last: CaseId | null): Record<CaseId, number> {
-  if (!allGroups(settings) && viewOptions(settings).length) {
+  if (dealsViews(settings) && viewOptions(settings).length) {
     const out = {} as Record<CaseId, number>;
     for (const { option, p } of viewProbabilities(settings, attempts, last)) out[option.id] = (out[option.id] ?? 0) + p;
     return out;
   }
   const enabled = [...CASE_IDS];
-  let weights: Record<CaseId, number>;
-  if (settings.mode === 'targeted') {
-    weights = targetWeights(attempts, enabled, aufModeOf(settings), settings.focus);
-  } else {
-    weights = {} as Record<CaseId, number>;
-    for (const id of enabled) weights[id] = settings.distribution === 'realistic' ? CASES[id].classSize : 1;
-  }
+  const weights = {} as Record<CaseId, number>;
+  for (const id of enabled) weights[id] = settings.distribution === 'realistic' ? CASES[id].classSize : 1;
   if (settings.avoidRepeat && last && enabled.length > 1 && weights[last] !== undefined) weights[last] = 0;
   const total = enabled.reduce((t, id) => t + weights[id], 0);
   const out = {} as Record<CaseId, number>;
@@ -187,7 +188,7 @@ export function generateTrial(
 ): Trial {
   let caseId: CaseId;
   let x: number;
-  const views = allGroups(settings) ? [] : viewProbabilities(settings, attempts, last);
+  const views = dealsViews(settings) ? viewProbabilities(settings, attempts, last) : [];
   if (views.length) {
     const key = pickWeighted(Object.fromEntries(views.map((v) => [v.option.key, v.p])), rand);
     const chosen = views.find((v) => v.option.key === key)!.option;

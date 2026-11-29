@@ -5,6 +5,7 @@ import { orientation } from '../cube/colors';
 import { GROUPS, groupOf, viewKey, viewOf } from '../cube/recognition';
 import { expectedFor, generateTrial, judge, perAlg, representative, viewOptions, viewProbabilities, type Trial } from './trial';
 import { sanitizeSettings } from './settings';
+import type { Attempt } from './stats';
 import type { Answer } from './input';
 
 function trial(caseId: CaseId, x: number, y: number, pre: boolean, post: boolean, exacts?: LLState[]): Trial {
@@ -186,5 +187,32 @@ describe('which cases come up', () => {
     expect(sanitizeSettings({ enabledCases: [...CASE_IDS], groups: ['bookends'] }).groups).toEqual(['bookends']);
     // Newer settings keep every group on if that's what was picked.
     expect(sanitizeSettings({ groups: every }).groups).toEqual(every);
+  });
+});
+
+describe('targeted mode', () => {
+  const s = { ...sanitizeSettings({}), mode: 'targeted' as const };
+  const options = viewOptions(s);
+  const tViews = options.filter((o) => o.id === 'T');
+  // Every view answered a few times; T from one particular angle is slow.
+  let t = 0;
+  const attempts: Attempt[] = options.flatMap((o) =>
+    [0, 1, 2].map(() => ({ t: t++, s: 1, c: o.id, ms: o.key === tViews[0].key ? 3000 : 800, ok: true, v: o.key, m: 'r' as const })),
+  );
+
+  it('tracks each angle of a case on its own', () => {
+    expect(tViews.length).toBeGreaterThan(1);
+    const probs = viewProbabilities(s, attempts, null);
+    const p = (key: string) => probs.find((v) => v.option.key === key)!.p;
+    for (const o of tViews.slice(1)) expect(p(tViews[0].key)).toBeGreaterThan(3 * p(o.key));
+  });
+
+  it('deals that slow angle most often, without picking groups', () => {
+    let n = 0;
+    let seed = 1;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    for (let i = 0; i < 400; i++) if (generateTrial(s, attempts, null, rand).patternKey === tViews[0].key) n++;
+    // A plain view would come up about 400 / 71 ≈ 6 times.
+    expect(n).toBeGreaterThan(20);
   });
 });

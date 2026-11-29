@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageOf, bestAverageOf, migrateAttempt, summarize, targetWeights, type Attempt } from './stats';
+import { averageOf, bestAverageOf, migrateAttempt, summarize, targetWeightsBy, type Attempt } from './stats';
 import type { CaseId } from '../cube/pll';
 
 let t = 0;
@@ -37,7 +37,9 @@ describe('migrateAttempt', () => {
   });
 });
 
-describe('targetWeights', () => {
+describe('targeted weights', () => {
+  const targetWeights = (h: Attempt[], keys: CaseId[], aufMode: number, focus: number) =>
+    targetWeightsBy(h, keys, (a) => a.c, aufMode, focus);
   const enabled: CaseId[] = ['T', 'Ga', 'Y', 'V'];
   const history = [
     ...Array.from({ length: 5 }, () => att('T', 900)),

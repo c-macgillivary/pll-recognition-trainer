@@ -222,21 +222,12 @@ export function confusions(attempts: Attempt[]): Confusion[] {
 }
 
 /**
- * Probabilities for targeted mode. Each case is scored by a recency-weighted average of
- * its recognition time where a miss counts as a slow penalty time; the chance of picking a
- * case grows with (score / typical score) ^ focus. Unseen cases are treated as hard, and
- * every case keeps a small floor so nothing disappears completely.
+ * Probabilities for targeted mode, for whatever `keyOf` groups attempts by (the trainer uses
+ * the view that was shown: a case from one angle). Each key is scored by a recency-weighted
+ * average of its recognition time where a miss counts as a slow penalty time; the chance of
+ * picking it grows with (score / typical score) ^ focus. Unseen keys are treated as hard, and
+ * every key keeps a small floor so nothing disappears completely.
  */
-export function targetWeights(
-  attempts: Attempt[],
-  enabled: readonly CaseId[],
-  aufMode: number,
-  focus: number,
-): Record<CaseId, number> {
-  return targetWeightsBy(attempts, enabled, (a) => a.c, aufMode, focus);
-}
-
-/** Same as targetWeights, for any way of grouping attempts (e.g. by the view that was shown). */
 export function targetWeightsBy<K extends string>(
   attempts: Attempt[],
   enabled: readonly K[],

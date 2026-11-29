@@ -103,8 +103,8 @@ function CasesSection({ settings, update }: SectionProps) {
           onChange={(focus) => update({ focus })}
         />
         <div className="hint">
-          How much more often slow and missed cases come up. Cases you haven't done yet count as hard; every case keeps
-          showing up now and then.
+          How much more often slow and missed cases come up. Each case is tracked separately from every angle you can see
+          it from; angles you haven't had yet count as hard, and everything keeps showing up now and then.
         </div>
       </div>
 

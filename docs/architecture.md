@@ -54,8 +54,9 @@ the first that matches names the case. Groups with a side (lights on the left / 
 have their rules written for the left and mirrored for the right, which turns each case into
 its mirror (Ga <-> Gc, ...). `recognition.test.ts` checks every view against the rules.
 
-Practising selected groups deals views rather than cases. Each answer records its view
-(`v`), so targeted mode can weight views by how they've gone.
+Targeted mode and practising selected groups deal views rather than cases (plain random mode
+deals a case, then any angle of it). Each answer records its view (`v`), so targeted mode can
+weight each view by how it has gone.
 
 ## Answers (`src/lib/input.ts`, `src/lib/trial.ts`)
 
@@ -79,10 +80,11 @@ the elapsed time and hides the case; resuming re-shows it and continues from the
 
 ## Targeted mode (`src/lib/stats.ts`)
 
-Each case gets a recency-weighted average of its recognition time (a miss counts as a slow
-penalty time, a very slow correct answer is capped). The chance of dealing a case is
-proportional to `(score / median score) ^ focus`, with a bonus for cases seen fewer than 3
-times and a small floor so every case still comes up. Unseen cases count as hard.
+Each view (a case seen from one angle) gets a recency-weighted average of its recognition
+time (a miss counts as a slow penalty time, a very slow correct answer is capped). The chance
+of dealing a view is proportional to `(score / median score) ^ focus`, with a bonus for views
+seen fewer than 3 times and a small floor so every view still comes up. Unseen views count as
+hard. Answers recorded before views were saved (no `v`) don't count towards any view.
 
 ## Storage and sync (`src/lib/storage.ts`, `src/sync/`)
 

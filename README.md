@@ -37,7 +37,8 @@ After a miss you see the hidden sides, the answer, and the recognition rule for 
 
 ## Other features
 
-- **Targeted practice**: deals the cases you're slow at or miss more often
+- **Targeted practice**: deals the cases you're slow at or miss more often, tracking each case from
+  every angle
 - **Recognition groups**: practise only cases that look a certain way from the front two
   sides (bookends, double bars, lone lights…)
 - **Sessions**: set a number of cases and get a summary at the end; `0` is endless
