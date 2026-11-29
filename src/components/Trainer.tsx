@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, t
 import { applyU, AUF_LABEL, describeAufs, makeState, normalize, type CaseId, type LLState } from '../cube/pll';
 import { orientation, topRow, type Orientation } from '../cube/colors';
 import { describeAnswer, isAufMistake, keysFor, parseInput, prettyCase, type Answer, type InputOptions, type Parsed } from '../lib/input';
-import { caseProbabilities, generateTrial, judge, perAlg, representative, SIDE_NAME, viewFaces, type Judgement, type Trial } from '../lib/trial';
+import { generateTrial, judge, perAlg, representative, SIDE_NAME, viewFaces, type Judgement, type Trial } from '../lib/trial';
 import { formatMs, formatPct, summarize, type Attempt } from '../lib/stats';
 import { asksPost, asksPre, aufModeOf, type Settings } from '../lib/settings';
 import { IsoCube, viewAngles, type FaceSpec } from './IsoCube';
@@ -442,13 +442,6 @@ export function Trainer(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [running, showToken, settings.showTimer]);
 
-  const probs = useMemo(
-    () => (settings.mode === 'targeted' ? caseProbabilities(settings, attempts, null) : null),
-    [settings, attempts],
-  );
-  const focusList = probs
-    ? (Object.entries(probs) as [CaseId, number][]).sort((a, b) => b[1] - a[1]).slice(0, 4)
-    : [];
   const session = useMemo(
     () => summarize(attempts.filter((a) => a.s === sessionId && (a.q ?? 0) === aufModeOf(settings))),
     [attempts, sessionId, settings],
@@ -468,20 +461,6 @@ export function Trainer(props: Props) {
   // The picture's shift and turn belong to the case, so they stay put through a reveal or pause.
   const vary = settings.varyCube ? shown?.variation : undefined;
 
-  const toggle = (label: string, on: boolean, patch: Partial<Settings>, hint: string, disabled = false) => (
-    <button
-      className={`toggle ${on && !disabled ? 'on' : ''}`}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={() => update(patch)}
-      aria-pressed={on && !disabled}
-      disabled={disabled}
-      title={disabled ? 'Needs full name mode' : hint}
-    >
-      <span className="switch" aria-hidden />
-      {label}
-    </button>
-  );
-
   return (
     <div className="trainer">
       <div className="toolbar">
@@ -497,19 +476,6 @@ export function Trainer(props: Props) {
             </button>
           ))}
         </div>
-        {toggle('Full name', settings.fullNames, { fullNames: !settings.fullNames }, 'On: type the whole case name (ga, jb). Off: just the letter (g, j), which submits straight away')}
-        {toggle('Pre-AUF', settings.preAuf, { preAuf: !settings.preAuf }, 'Type the U turn before your algorithm, before the case name (j ga)', !settings.fullNames)}
-        {toggle('AUF', settings.postAuf, { postAuf: !settings.postAuf }, 'Type the U turn after your algorithm, after the case name (ga f)', !settings.fullNames)}
-        {probs && (
-          <div className="focus-list" title="Most likely next cases in targeted mode">
-            <span className="muted">Focus:</span>
-            {focusList.map(([id, p]) => (
-              <span key={id} className="chip">
-                {id} <span className="muted">{formatPct(p)}</span>
-              </span>
-            ))}
-          </div>
-        )}
       </div>
 
       {st.phase === 'summary' ? (

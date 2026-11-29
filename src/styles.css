@@ -291,54 +291,6 @@ main {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.toggle .switch {
-  width: 30px;
-  height: 18px;
-  border-radius: 9px;
-  background: var(--border);
-  position: relative;
-  transition: background 0.15s;
-}
-.toggle .switch::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.15s;
-}
-.toggle.on {
-  border-color: var(--accent);
-}
-.toggle.on .switch {
-  background: var(--accent);
-}
-.toggle.on .switch::after {
-  transform: translateX(12px);
-}
-
-.focus-list {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 0.9em;
-}
-.chip {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 1px 9px;
-}
-
 :root {
   --cube-w: min(430px, 80vw, 60vh);
 }
@@ -1513,10 +1465,6 @@ button:disabled {
   background: color-mix(in srgb, var(--muted) 35%, transparent);
   outline: none;
 }
-.toggle:disabled .switch {
-  opacity: 0.4;
-}
-
 .check.disabled {
   opacity: 0.5;
   cursor: default;

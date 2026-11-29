@@ -17,7 +17,8 @@ Open <http://localhost:5173> and press **Space**.
 ## Training
 
 Type the case name (`aa`, `gd`, `v`…); it's checked as soon as it's complete. Turn off
-**Full name** to type just the letter instead: `g` for any G perm, `j` for either J.
+**Full name mode** (Settings → Input) to type just the letter instead: `g` for any G perm, `j`
+for either J.
 
 | Key | |
 | --- | --- |
@@ -27,7 +28,7 @@ Type the case name (`aa`, `gd`, `v`…); it's checked as soon as it's complete. 
 | `Enter` on an empty answer | Don't know |
 | `Esc` | Pause |
 
-**AUF** (optional, in the toolbar, with full names on):
+**AUF** (optional, in Settings → Input, with full names on):
 
 - **Pre-AUF**: the U turn before your algorithm, typed before the name: `j ga`
 - **AUF**: the U turn after your algorithm, typed after the name, then `Space`: `ga f`
