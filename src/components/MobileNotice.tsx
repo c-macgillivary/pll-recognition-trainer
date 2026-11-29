@@ -16,13 +16,13 @@ export function MobileNotice({ onContinue }: { onContinue: () => void }) {
         aria-labelledby="mobile-notice-title"
         aria-describedby="mobile-notice-text"
       >
-        <h3 id="mobile-notice-title">Mobile isn't supported yet</h3>
+        <h3 id="mobile-notice-title">Mobile support is still in progress</h3>
         <div id="mobile-notice-text">
           <p>
-            PLL Recognition Trainer is designed for desktop and laptop computers, since each answer is typed on a
-            keyboard. Support for phones and tablets is planned for a future update.
+            You can answer with the on-screen buttons under the cube. A few things still need a keyboard: practising the
+            pre-AUF and AUF, and the keyboard shortcuts.
           </p>
-          <p className="muted">You're welcome to continue, but some features may not work as expected on this device.</p>
+          <p className="muted">Some parts of the site may not look their best on a small screen yet.</p>
         </div>
         <div className="modal-actions">
           <button ref={button} className="primary" onClick={onContinue}>

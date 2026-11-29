@@ -28,3 +28,9 @@ export function currentDevice(): DeviceInfo {
     touchOnly: typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches,
   };
 }
+
+export type Platform = 'desktop' | 'mobile';
+
+/** This device: phones and tablets are 'mobile'. Tests (no browser) count as desktop. */
+export const PLATFORM: Platform =
+  typeof navigator !== 'undefined' && isMobile(currentDevice()) ? 'mobile' : 'desktop';

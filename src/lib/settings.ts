@@ -2,6 +2,7 @@ import { CASE_IDS, isCaseId, mod4, REFERENCE_ALGS, type CaseId } from '../cube/p
 import { GROUPS, type GroupId } from '../cube/recognition';
 import { COLOR_KEYS, DEFAULT_COLORS, type ColorKey } from '../cube/colors';
 import { DEFAULT_AUF_KEYS, validAufKeys, type AufKeys } from './input';
+import { PLATFORM, type Platform } from './device';
 
 export type Mode = 'random' | 'targeted';
 export type View = 'FR' | 'LF';
@@ -16,6 +17,10 @@ export interface Settings {
   groups: GroupId[];
   /** Type the whole case name (Ga). Off: just the letter (G), and no AUFs. */
   fullNames: boolean;
+  /** Answer by tapping on-screen case buttons. No AUFs can be asked for while they're on. */
+  answerButtons: boolean;
+  /** Show each case's picture on its button. */
+  buttonImages: boolean;
   /** Random mode: every case equally often, or as often as in real solves. */
   distribution: 'equal' | 'realistic';
   /** Targeted mode: how strongly slow / missed cases are favoured. */
@@ -49,7 +54,17 @@ export interface Settings {
   algs: Partial<Record<CaseId, string[]>>;
 }
 
-export const DEFAULT_SETTINGS: Settings = {
+/**
+ * Defaults differ by device: phones and tablets start with on-screen buttons (without
+ * pictures, to leave room for the cube); computers start with the keyboard.
+ */
+export const defaultSettings = (platform: Platform): Settings => ({
+  ...BASE_DEFAULTS,
+  answerButtons: platform === 'mobile',
+  buttonImages: platform !== 'mobile',
+});
+
+const BASE_DEFAULTS: Omit<Settings, 'answerButtons' | 'buttonImages'> = {
   mode: 'random',
   preAuf: false,
   postAuf: false,
@@ -77,6 +92,9 @@ export const DEFAULT_SETTINGS: Settings = {
   algs: {},
 };
 
+/** This device's defaults. */
+export const DEFAULT_SETTINGS: Settings = defaultSettings(PLATFORM);
+
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const pick = <T,>(v: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback;
@@ -85,8 +103,8 @@ const num = (v: unknown, min: number, max: number, fallback: number) =>
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
 
 /** Merge stored / imported settings over the defaults, dropping anything malformed. */
-export function sanitizeSettings(raw: unknown): Settings {
-  const d = DEFAULT_SETTINGS;
+export function sanitizeSettings(raw: unknown, platform: Platform = PLATFORM): Settings {
+  const d = defaultSettings(platform);
   if (!isObj(raw)) return d;
   const cross = Array.isArray(raw.crossColors)
     ? raw.crossColors.filter((c): c is ColorKey => COLOR_KEYS.includes(c as ColorKey))
@@ -130,13 +148,17 @@ export function sanitizeSettings(raw: unknown): Settings {
   // The oldest settings (the ones with a list of `enabledCases`) had every group on by default:
   // that becomes none picked, which deals the same cases.
   if (Array.isArray(raw.enabledCases) && groups.length === groupIds.length) groups = [];
+  const answerButtons = bool(raw.answerButtons, d.answerButtons);
   return {
     mode: pick(raw.mode, ['random', 'targeted'] as const, d.mode),
     groups,
     // Older versions stored the opposite: letterOnly.
     fullNames: bool(raw.fullNames, typeof raw.letterOnly === 'boolean' ? !raw.letterOnly : d.fullNames),
-    preAuf: bool(raw.preAuf, d.preAuf),
-    postAuf: bool(raw.postAuf, d.postAuf),
+    answerButtons,
+    buttonImages: bool(raw.buttonImages, d.buttonImages),
+    // On-screen buttons can't give an AUF, so they turn the AUFs off.
+    preAuf: !answerButtons && bool(raw.preAuf, d.preAuf),
+    postAuf: !answerButtons && bool(raw.postAuf, d.postAuf),
     distribution: pick(raw.distribution, ['equal', 'realistic'] as const, d.distribution),
     focus: num(raw.focus, 0.5, 4, d.focus),
     avoidRepeat: bool(raw.avoidRepeat, d.avoidRepeat),

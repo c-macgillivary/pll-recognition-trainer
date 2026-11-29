@@ -16,7 +16,8 @@ import {
 } from 'firebase/auth';
 import { Bytes, deleteDoc, doc, getFirestore, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
 import { firebaseConfig } from './config';
-import { decodeSnapshot, encodeSnapshot, type StoredSnapshot } from './encode';
+import { decodeSnapshot, encodeSnapshot, type CloudCopy, type StoredSnapshot } from './encode';
+import { PLATFORM } from '../lib/device';
 import { mergeSnapshots, sameSnapshot, type Snapshot } from './merge';
 
 export interface CloudUser {
@@ -55,16 +56,17 @@ export async function signOut(): Promise<void> {
 interface CloudDoc {
   v: 1;
   settingsAt: number;
+  mobileSettingsAt?: number;
   resetAt: number;
   gz?: Bytes;
   json?: string;
 }
 
-async function fromDoc(d: CloudDoc): Promise<Snapshot> {
-  const stored: StoredSnapshot = { v: 1, settingsAt: d.settingsAt, resetAt: d.resetAt };
+async function fromDoc(d: CloudDoc): Promise<CloudCopy> {
+  const stored: StoredSnapshot = { v: 1, settingsAt: d.settingsAt, mobileSettingsAt: d.mobileSettingsAt, resetAt: d.resetAt };
   if (d.gz) stored.gz = d.gz.toUint8Array();
   if (d.json) stored.json = d.json;
-  return decodeSnapshot(stored);
+  return decodeSnapshot(stored, PLATFORM);
 }
 
 /**
@@ -77,12 +79,15 @@ export async function syncWith(uid: string, local: Snapshot): Promise<Snapshot> 
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     const remote = snap.exists() ? await fromDoc(snap.data() as CloudDoc) : null;
-    const merged = mergeSnapshots(local, remote);
-    if (!remote || !sameSnapshot(merged, remote)) {
-      const stored = await encodeSnapshot(merged);
+    // This device's settings merge with the cloud's settings for the same kind of device; the
+    // other kind's settings are written back as they were.
+    const merged = mergeSnapshots(local, remote?.snapshot ?? null);
+    if (!remote || !sameSnapshot(merged, remote.snapshot)) {
+      const stored = await encodeSnapshot(merged, PLATFORM, remote?.other ?? null);
       tx.set(ref, {
         v: 1,
         settingsAt: stored.settingsAt,
+        ...(stored.mobileSettingsAt !== undefined ? { mobileSettingsAt: stored.mobileSettingsAt } : {}),
         resetAt: stored.resetAt,
         ...(stored.gz ? { gz: Bytes.fromUint8Array(stored.gz) } : { json: stored.json }),
         updatedAt: serverTimestamp(),

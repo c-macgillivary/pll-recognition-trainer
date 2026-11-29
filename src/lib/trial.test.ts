@@ -4,7 +4,7 @@ import { analyseAlg } from '../cube/algs';
 import { orientation } from '../cube/colors';
 import { GROUPS, groupOf, viewKey, viewOf } from '../cube/recognition';
 import { expectedFor, generateTrial, judge, perAlg, representative, viewOptions, viewProbabilities, type Trial } from './trial';
-import { sanitizeSettings } from './settings';
+import { defaultSettings, sanitizeSettings } from './settings';
 import type { Attempt } from './stats';
 import type { Answer } from './input';
 
@@ -229,5 +229,23 @@ describe('cube picture variation', () => {
       expect(Math.abs(v.x)).toBeLessThanOrEqual(5);
       expect(Math.abs(v.y)).toBeLessThanOrEqual(4);
     }
+  });
+});
+
+describe('on-screen buttons', () => {
+  it('are on by default on phones and tablets, with pictures only on computers', () => {
+    expect(defaultSettings('mobile')).toMatchObject({ answerButtons: true, buttonImages: false });
+    expect(defaultSettings('desktop')).toMatchObject({ answerButtons: false, buttonImages: true });
+    expect(sanitizeSettings({}, 'mobile').answerButtons).toBe(true);
+    expect(sanitizeSettings({}, 'desktop').answerButtons).toBe(false);
+    // Full name mode on, no AUFs, everywhere.
+    for (const p of ['mobile', 'desktop'] as const) expect(defaultSettings(p)).toMatchObject({ fullNames: true, preAuf: false, postAuf: false });
+  });
+
+  it('turn the AUFs off', () => {
+    const s = sanitizeSettings({ answerButtons: true, preAuf: true, postAuf: true });
+    expect(s).toMatchObject({ preAuf: false, postAuf: false });
+    expect(generateTrial(s, [], null)).toMatchObject({ pre: false, post: false });
+    expect(sanitizeSettings({ answerButtons: false, preAuf: true }).preAuf).toBe(true);
   });
 });

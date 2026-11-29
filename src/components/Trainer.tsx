@@ -10,6 +10,8 @@ import { TopView } from './TopView';
 import { SessionSummary } from './SessionSummary';
 import { NumberField } from './NumberField';
 import { RecognitionHelp } from './RecognitionHelp';
+import { AnswerPad } from './AnswerPad';
+import { PLATFORM } from '../lib/device';
 
 type Phase = 'idle' | 'running' | 'correct' | 'wrong' | 'paused' | 'summary';
 
@@ -53,7 +55,7 @@ function autoCandidates(p: Parsed, s: Settings): Answer[] {
 }
 
 /** Keyboard event time on the same clock as requestAnimationFrame / performance.now(). */
-const eventTime = (e: KeyboardEvent) => (e.timeStamp > 0 && e.timeStamp < 1e11 ? e.timeStamp : performance.now());
+const eventTime = (e: Event) => (e.timeStamp > 0 && e.timeStamp < 1e11 ? e.timeStamp : performance.now());
 
 const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
@@ -293,6 +295,29 @@ export function Trainer(props: Props) {
     [next],
   );
 
+  /** An on-screen button: the whole answer at once. */
+  const tapCase = useCallback(
+    (name: string, ts: number) => {
+      const s = latest.current.settings;
+      const t = st.trial;
+      if (!t) return;
+      if (st.phase === 'running') {
+        const p = parseInput(name, inputOptions(s));
+        if (p.kind !== 'complete') return;
+        st.input = name;
+        return finish(ts, p.answers);
+      }
+      if (st.phase === 'wrong' && s.afterMistake === 'retype') {
+        const opts = { ...inputOptions(s), pre: t.pre, post: t.post, letter: t.letter, instant: false };
+        const p = parseInput(name, opts);
+        if (p.kind === 'complete' && p.answers.some((a) => judge(t, a).ok)) return next();
+        st.shake++;
+        rerender();
+      }
+    },
+    [finish, next],
+  );
+
   // Keyboard handling.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -460,9 +485,25 @@ export function Trainer(props: Props) {
   const hiddenFaces = viewFaces(settings.view, true);
   // The picture's shift and turn belong to the case, so they stay put through a reveal or pause.
   const vary = settings.varyCube ? shown?.variation : undefined;
+  // On-screen buttons: the cube, answer and buttons are sized to fit the screen together.
+  const pad = settings.answerButtons;
+  const fit = pad && st.phase !== 'summary';
+  // On a phone with buttons there's no keyboard to describe or to show typing.
+  const touchOnly = pad && PLATFORM === 'mobile';
+  const startLabel =
+    st.phase === 'paused'
+      ? st.pausedFrom === 'running' && st.trial
+        ? 'Back to the case'
+        : 'Continue'
+      : st.phase === 'summary'
+        ? 'Start a new session'
+        : length > 0
+          ? `Start a ${length}-case session`
+          : 'Start';
 
   return (
-    <div className="trainer">
+    <div className={`trainer ${fit ? 'fit' : ''}`}>
+      <div className="trainer-fit">
       <div className="toolbar">
         <div className="segmented" role="group" aria-label="Mode">
           {(['random', 'targeted'] as const).map((mode) => (
@@ -511,14 +552,27 @@ export function Trainer(props: Props) {
             <div className="start-card">
               <div className="start-title">{st.phase === 'paused' ? 'Paused' : 'Ready?'}</div>
               <div className="press">
-                Press <kbd>Space</kbd> to{' '}
-                {st.phase === 'paused'
-                  ? st.pausedFrom === 'running' && st.trial
-                    ? 'go back to the case'
-                    : 'continue'
-                  : length > 0
-                    ? `start a ${length}-case session`
-                    : 'start'}
+                {pad ? (
+                  <>
+                    Tap <strong>{startLabel}</strong>
+                    {!touchOnly && (
+                      <>
+                        {' '}or press <kbd>Space</kbd>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    Press <kbd>Space</kbd> to{' '}
+                    {st.phase === 'paused'
+                      ? st.pausedFrom === 'running' && st.trial
+                        ? 'go back to the case'
+                        : 'continue'
+                      : length > 0
+                        ? `start a ${length}-case session`
+                        : 'start'}
+                  </>
+                )}
               </div>
               {st.phase === 'paused' && (
                 <div className="muted small paused-note">
@@ -528,10 +582,26 @@ export function Trainer(props: Props) {
                   {length > 0 && ` ${st.runCount} of ${length} done.`}
                 </div>
               )}
-              <KeyHelp settings={settings} />
-              <div className="muted small">
-                <kbd>?</kbd> shows every keyboard shortcut
-              </div>
+              {pad ? (
+                <ul className="key-help">
+                  <li>Tap the {settings.fullNames ? 'case' : 'letter'} in the buttons below</li>
+                  <li>
+                    <strong>Don't know</strong> and <strong>Pause</strong> are under them
+                  </li>
+                  {!touchOnly && (
+                    <li>
+                      Typing works too: <kbd>?</kbd> shows the keyboard shortcuts
+                    </li>
+                  )}
+                </ul>
+              ) : (
+                <>
+                  <KeyHelp settings={settings} />
+                  <div className="muted small">
+                    <kbd>?</kbd> shows every keyboard shortcut
+                  </div>
+                </>
+              )}
             </div>
           )}
           {length > 0 && (st.phase === 'running' || st.phase === 'correct' || st.phase === 'wrong') && (
@@ -549,7 +619,7 @@ export function Trainer(props: Props) {
               <div className={`timer ${settings.showTimer ? '' : 'hidden'}`}>
                 <span ref={timerEl}>0.0</span>
               </div>
-              <InputDisplay key={st.shake} text={st.input} settings={settings} shake={st.shake > 0} />
+              {!touchOnly && <InputDisplay key={st.shake} text={st.input} settings={settings} shake={st.shake > 0} />}
             </>
           )}
           {st.phase === 'correct' && st.outcome && (
@@ -567,6 +637,20 @@ export function Trainer(props: Props) {
         </div>
       </div>
       )}
+
+      {pad && (
+        <AnswerPad
+          settings={settings}
+          phase={st.phase}
+          startLabel={startLabel}
+          onCase={tapCase}
+          onDontKnow={(ts) => finish(ts, null)}
+          onStart={begin}
+          onNext={next}
+          onPause={pause}
+        />
+      )}
+      </div>
 
       <div className="session-bar">
         <Stat label="Solves" value={String(session.count)} />
@@ -613,7 +697,10 @@ function InputDisplay({ text, settings, shake }: { text: string; settings: Setti
   if (p.kind === 'empty') {
     const parts = [asksPre(settings) && 'pre-AUF', 'case', asksPost(settings) && 'AUF'].filter(Boolean).join(' + ');
     body = (
-      <span className="placeholder">{!settings.fullNames ? 'type the letter…' : parts === 'case' ? 'type the case…' : `${parts}…`}</span>
+      <span className="placeholder">
+        {settings.answerButtons ? 'tap or type the ' : !settings.fullNames || parts === 'case' ? 'type the ' : ''}
+        {!settings.fullNames ? 'letter…' : parts === 'case' ? 'case…' : `${parts}…`}
+      </span>
     );
   } else if (p.shown) {
     const complete = p.kind === 'complete';

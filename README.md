@@ -42,6 +42,8 @@ After a miss you see the hidden sides, the answer, and the recognition rule for 
 
 ## Other features
 
+- **On-screen buttons**: tap the case instead of typing it, optionally with pictures (on by
+  default on phones and tablets; no AUFs while they're on)
 - **Targeted practice**: deals the cases you're slow at or miss more often, tracking each case from
   every angle
 - **Recognition groups**: practise only cases that look a certain way from the front two

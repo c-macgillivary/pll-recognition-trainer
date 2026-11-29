@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Trainer } from './components/Trainer';
 import { StatsView } from './components/StatsView';
 import { SettingsView, type SettingsSection } from './components/SettingsView';
@@ -119,11 +119,23 @@ export default function App() {
   }, !mobileNotice);
   const closeShortcutHelp = useCallback(() => setShortcutHelp(false), []);
 
+  // The trainer sizes itself to the screen below the header (with on-screen buttons on).
+  const header = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const badge = syncBadge(syncState);
 
   return (
     <div className="app">
-      <header className="app-header">
+      <header className="app-header" ref={header}>
         <div className="header-left">
           <button
             className="brand"

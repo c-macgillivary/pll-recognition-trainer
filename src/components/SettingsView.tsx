@@ -17,6 +17,7 @@ import type { SyncController, SyncState } from '../sync/controller';
 import { NumberField } from './NumberField';
 import { Slider } from './Slider';
 import { cycle, useShortcuts } from '../lib/shortcuts';
+import { PLATFORM } from '../lib/device';
 
 interface Props {
   settings: Settings;
@@ -192,18 +193,38 @@ function InputSection({ settings, update }: SectionProps) {
     setKeys(next);
     if (validAufKeys(next)) update({ aufKeys: next });
   };
+  /** Buttons can't give an AUF, so they turn the AUFs off. On a phone, warn before turning them off. */
+  const setButtons = (on: boolean) => {
+    if (on) return update({ answerButtons: true, preAuf: false, postAuf: false });
+    if (
+      PLATFORM === 'mobile' &&
+      !confirm("Without on-screen buttons you'll need an external keyboard to answer cases on this device. Turn them off?")
+    ) {
+      return;
+    }
+    update({ answerButtons: false });
+  };
   return (
     <section className="card">
       <h3>Input</h3>
+      <Check checked={settings.answerButtons} onChange={setButtons}>
+        <strong>On-screen buttons</strong>: tap the case instead of typing it. AUFs can't be asked for while they're on.
+      </Check>
+      <div className="sub-check">
+        <Check checked={settings.buttonImages} onChange={(buttonImages) => update({ buttonImages })} disabled={!settings.answerButtons}>
+          Show each case's picture on its button{!settings.fullNames && settings.answerButtons ? ' (in full name mode; a letter covers several cases)' : ''}
+        </Check>
+      </div>
       <Check checked={settings.fullNames} onChange={(fullNames) => update({ fullNames })}>
         <strong>Full name mode</strong>: type the whole case name (<kbd>ga</kbd>, <kbd>jb</kbd>). Turn it off to type just
-        the letter (<kbd>g</kbd> for any G perm), which submits straight away. Pre-AUF and AUF need full name mode.
+        the letter (<kbd>g</kbd> for any G perm), which submits straight away. Pre-AUF and AUF need full name mode, with
+        on-screen buttons off.
       </Check>
-      <Check checked={settings.preAuf} onChange={(preAuf) => update({ preAuf })} disabled={!settings.fullNames}>
+      <Check checked={settings.preAuf} onChange={(preAuf) => update({ preAuf })} disabled={!settings.fullNames || settings.answerButtons}>
         Require the <strong>pre-AUF</strong>: the U turn before your algorithm, typed before the name (
         <kbd>{keysFor('Ga', 1, null, settings.aufKeys)}</kbd>)
       </Check>
-      <Check checked={settings.postAuf} onChange={(postAuf) => update({ postAuf })} disabled={!settings.fullNames}>
+      <Check checked={settings.postAuf} onChange={(postAuf) => update({ postAuf })} disabled={!settings.fullNames || settings.answerButtons}>
         Require the <strong>AUF</strong>: the U turn after your algorithm, typed after the name (
         <kbd>{keysFor('Ga', null, 3, settings.aufKeys)}</kbd>)
       </Check>
