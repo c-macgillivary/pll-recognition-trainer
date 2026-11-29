@@ -30,14 +30,13 @@ interface Props {
   onSection: (section: SettingsSection) => void;
 }
 
-export type SettingsSection = 'cases' | 'input' | 'cube' | 'algs' | 'sync' | 'data';
+export type SettingsSection = 'cases' | 'input' | 'cube' | 'algs' | 'data';
 
 const SECTIONS: [SettingsSection, string][] = [
   ['cases', 'Case selection'],
   ['input', 'Input'],
   ['cube', 'Cube'],
   ['algs', 'Your algorithms'],
-  ['sync', 'Google sync'],
   ['data', 'Data'],
 ];
 
@@ -61,9 +60,10 @@ export function SettingsView({ settings, update, replaceSettings, attempts, repl
         {section === 'input' && <InputSection settings={settings} update={update} />}
         {section === 'cube' && <AppearanceSection settings={settings} update={update} />}
         {section === 'algs' && <AlgsSection settings={settings} update={update} />}
-        {section === 'sync' && <SyncSection state={syncState} sync={sync} />}
         {section === 'data' && (
-          <DataSection settings={settings} attempts={attempts} replaceSettings={replaceSettings} replaceAttempts={replaceAttempts} />
+          <DataSection settings={settings} attempts={attempts} replaceSettings={replaceSettings} replaceAttempts={replaceAttempts}>
+            <SyncSection state={syncState} sync={sync} />
+          </DataSection>
         )}
       </div>
     </div>

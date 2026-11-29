@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_SETTINGS, type Settings } from '../lib/settings';
 import { backupFileName, makeBackup, mergeAttempts, parseBackup, type ImportFile } from '../lib/storage';
 import type { Attempt } from '../lib/stats';
@@ -9,6 +9,8 @@ interface Props {
   replaceSettings: (s: Settings) => void;
   /** `reset`: the old stats are gone (cleared / replaced), not just added to. */
   replaceAttempts: (a: Attempt[], reset: boolean) => void;
+  /** Shown after the intro: the Google sync controls. */
+  children?: ReactNode;
 }
 
 const fmtDate = (t: number | string) => new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -23,7 +25,7 @@ function download(text: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function DataSection({ settings, attempts, replaceSettings, replaceAttempts }: Props) {
+export function DataSection({ settings, attempts, replaceSettings, replaceAttempts, children }: Props) {
   const [withSettings, setWithSettings] = useState(true);
   const [withStats, setWithStats] = useState(true);
   const [pending, setPending] = useState<ImportFile | null>(null);
@@ -53,6 +55,8 @@ export function DataSection({ settings, attempts, replaceSettings, replaceAttemp
         after you close the tab or the browser, but not in private windows or if you clear the site's data, and other
         browsers and devices have their own. Use an export file to back up or move them.
       </p>
+
+      {children}
 
       <div className="field">
         <div className="field-label">Export</div>

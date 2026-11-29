@@ -127,7 +127,7 @@ export default function App() {
         </div>
         <div className="header-right">
           {badge && (
-            <span className={`sync-badge ${badge.tone}`} title="Google sync (see Settings)">
+            <span className={`sync-badge ${badge.tone}`} title="Google sync (see Settings → Data)">
               {badge.text}
             </span>
           )}

@@ -52,8 +52,8 @@ VITE_FIREBASE_PROJECT_ID=your-project
 VITE_FIREBASE_APP_ID=1:1234567890:web:abc123
 ```
 
-`.env.local` is ignored by git. Restart `npm run dev`, then go to **Settings → Google sync →
-Sign in with Google**.
+`.env.local` is ignored by git. Restart `npm run dev`, then go to **Settings → Data → Sign in
+with Google**.
 
 ## 6. When you host the site
 

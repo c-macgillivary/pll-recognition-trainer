@@ -17,10 +17,11 @@ export function syncBadge(state: SyncState): { text: string; tone: '' | 'bad' } 
   return null;
 }
 
+/** The Google sync part of the Data settings. */
 export function SyncSection({ state, sync }: { state: SyncState; sync: SyncController }) {
   return (
-    <section className="card">
-      <h3>Google sync</h3>
+    <div className="field sync-field">
+      <div className="field-label">Google sync</div>
       {state.kind === 'off' && (
         <p className="hint">
           Sync isn't set up for this copy of the trainer. Whoever hosts it can turn it on with a free Firebase project:
@@ -72,6 +73,6 @@ export function SyncSection({ state, sync }: { state: SyncState; sync: SyncContr
           <div className="hint">Signing out keeps everything in this browser too.</div>
         </>
       )}
-    </section>
+    </div>
   );
 }
