@@ -58,3 +58,7 @@ npm run build   # type-check and build to dist/
 ```
 
 How the code works: [docs/architecture.md](docs/architecture.md).
+
+## License
+
+[MIT](LICENSE)
