@@ -6,6 +6,7 @@ import { syncBadge } from './components/SyncSection';
 import { MobileNotice } from './components/MobileNotice';
 import { ShortcutHelp } from './components/ShortcutHelp';
 import { useShortcuts } from './lib/shortcuts';
+import { REPO_URL } from './lib/links';
 import logoUrl from './assets/logo.svg';
 import { currentDevice, isMobile } from './lib/device';
 import {
@@ -27,7 +28,6 @@ const TABS: [Tab, string][] = [
   ['stats', 'Stats'],
   ['settings', 'Settings'],
 ];
-const REPO_URL = 'https://github.com/c-macgillivary/pll-recognition-trainer';
 
 /** GitHub's mark, from Octicons (MIT). */
 function GitHubMark() {
@@ -192,6 +192,20 @@ export default function App() {
           />
         </div>
         {tab === 'stats' && <StatsView attempts={attempts} settings={settings} sessionId={sessionId} />}
+        {tab !== 'settings' && (
+          <p className="feedback-link">
+            <button
+              className="link"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setSettingsSection('feedback');
+                setTab('settings');
+              }}
+            >
+              Have feedback or found a bug?
+            </button>
+          </p>
+        )}
         {tab === 'settings' && (
           <SettingsView
             settings={settings}

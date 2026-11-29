@@ -18,6 +18,7 @@ import { NumberField } from './NumberField';
 import { Slider } from './Slider';
 import { cycle, useShortcuts } from '../lib/shortcuts';
 import { PLATFORM } from '../lib/device';
+import { FeedbackSection } from './FeedbackSection';
 
 interface Props {
   settings: Settings;
@@ -31,7 +32,7 @@ interface Props {
   onSection: (section: SettingsSection) => void;
 }
 
-export type SettingsSection = 'cases' | 'input' | 'cube' | 'algs' | 'data';
+export type SettingsSection = 'cases' | 'input' | 'cube' | 'algs' | 'data' | 'feedback';
 
 const SECTIONS: [SettingsSection, string][] = [
   ['cases', 'Case selection'],
@@ -39,6 +40,7 @@ const SECTIONS: [SettingsSection, string][] = [
   ['cube', 'Cube'],
   ['algs', 'Your algorithms'],
   ['data', 'Data'],
+  ['feedback', 'Feedback'],
 ];
 
 /** One section at a time, picked from the menu (a sidebar, or a row on narrow screens). */
@@ -72,6 +74,7 @@ export function SettingsView({ settings, update, replaceSettings, attempts, repl
             <SyncSection state={syncState} sync={sync} />
           </DataSection>
         )}
+        {section === 'feedback' && <FeedbackSection />}
       </div>
     </div>
   );

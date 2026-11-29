@@ -59,6 +59,11 @@ After a miss you see the hidden sides, the answer, and the recognition rule for 
 
 Your data is saved in your browser. It stays after closing the tab, but not in private windows.
 
+## Feedback
+
+Found a bug or have an idea? [Open an issue](https://github.com/c-macgillivary/pll-recognition-trainer/issues/new/choose),
+or use **Settings → Feedback** in the app.
+
 ## Development
 
 ```bash

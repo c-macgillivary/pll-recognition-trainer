@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in the trainer doesn't work the way it should
+title: "Bug: "
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Screenshots help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      placeholder: |
+        1. Turn on ...
+        2. Press ...
+        3. ...
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: Phone, tablet or computer
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: Filled in for you when you report from the site.
+      placeholder: e.g. Chrome on Windows

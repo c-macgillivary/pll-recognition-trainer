@@ -1651,3 +1651,40 @@ button:disabled {
     font-size: 1rem;
   }
 }
+
+/* Links that look like buttons (they open another site). */
+a.button {
+  display: inline-block;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  transition: background 0.12s, border-color 0.12s;
+}
+a.button:hover {
+  border-color: var(--muted);
+}
+a.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+a.button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.feedback-link {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 0.85em;
+}
+.feedback-link button.link {
+  color: var(--muted);
+}
+.feedback-link button.link:hover {
+  color: var(--accent);
+}
