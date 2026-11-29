@@ -95,8 +95,6 @@ export function judge(t: Trial, a: Answer | null): Judgement {
   return { ok: caseOk && preOk && postOk, caseOk, preOk, postOk };
 }
 
-export const enabledCases = (s: Settings): CaseId[] => (s.cases.length ? s.cases : [...CASE_IDS]);
-
 /** One way a case can look: the case seen from one side, and what that view is. */
 export interface ViewOption {
   id: CaseId;
@@ -109,12 +107,12 @@ export interface ViewOption {
 /** No group restriction: every group selected, or none. */
 export const allGroups = (s: Settings) => s.groups.length === 0 || GROUPS.every((g) => s.groups.includes(g.id));
 
-/** Every distinct view the enabled cases and selected recognition groups allow. */
+/** Every distinct view the selected recognition groups allow. */
 export function viewOptions(settings: Settings): ViewOption[] {
   const faces = viewFaces(settings.view);
   const groups = new Set(allGroups(settings) ? GROUPS.map((g) => g.id) : settings.groups);
   const out = new Map<string, ViewOption>();
-  for (const id of enabledCases(settings)) {
+  for (const id of CASE_IDS) {
     for (let x = 0; x < 4; x++) {
       const pattern = viewOf(makeState(CASES[id].exact, x, 0), faces);
       const key = viewKey(pattern);
@@ -147,14 +145,14 @@ export function viewProbabilities(
   return options.map((option, i) => ({ option, p: raw[i] / total }));
 }
 
-/** Probability of each enabled case coming up next. */
+/** Probability of each case coming up next. */
 export function caseProbabilities(settings: Settings, attempts: Attempt[], last: CaseId | null): Record<CaseId, number> {
   if (!allGroups(settings) && viewOptions(settings).length) {
     const out = {} as Record<CaseId, number>;
     for (const { option, p } of viewProbabilities(settings, attempts, last)) out[option.id] = (out[option.id] ?? 0) + p;
     return out;
   }
-  const enabled = enabledCases(settings);
+  const enabled = [...CASE_IDS];
   let weights: Record<CaseId, number>;
   if (settings.mode === 'targeted') {
     weights = targetWeights(attempts, enabled, aufModeOf(settings), settings.focus);

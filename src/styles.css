@@ -906,26 +906,6 @@ tr.faded td {
   border-color: var(--accent);
   color: var(--accent);
 }
-.chip-sep {
-  width: 1px;
-  align-self: stretch;
-  margin: 3px 4px;
-  background: var(--border);
-}
-.case-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
-  gap: 6px;
-}
-.case-toggle {
-  font-weight: 650;
-  color: var(--muted);
-}
-.case-toggle.on {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--text);
-}
 .radio-group {
   display: flex;
   flex-direction: column;

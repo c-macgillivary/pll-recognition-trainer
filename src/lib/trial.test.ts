@@ -169,33 +169,22 @@ describe('full name mode and group selection', () => {
   });
 });
 
-describe('case selection', () => {
-  it('starts with nothing picked, which means every case', () => {
+describe('which cases come up', () => {
+  it('starts with every case, through recognition groups only', () => {
     const s = sanitizeSettings({});
-    expect(s.cases).toEqual([]);
     expect(s.groups).toEqual([]);
     expect(viewOptions(s)).toHaveLength(71);
+    // Case choices from older versions are dropped: every case is in play.
+    const old = sanitizeSettings({ enabledCases: ['T'], cases: ['Ua'] });
+    expect('cases' in old || 'enabledCases' in old).toBe(false);
+    expect(viewOptions(old)).toHaveLength(71);
   });
 
-  it('carries over the old list of switched-on cases', () => {
-    // The old default (every case on) becomes nothing picked; a narrower choice is kept.
-    expect(sanitizeSettings({ enabledCases: [...CASE_IDS] }).cases).toEqual([]);
-    expect(sanitizeSettings({ enabledCases: ['T', 'Aa', 'nope'] }).cases).toEqual(['Aa', 'T']);
-    // Once there's a new-style list, it wins, including picking every case on purpose.
-    expect(sanitizeSettings({ cases: [...CASE_IDS], enabledCases: ['T'] }).cases).toEqual([...CASE_IDS]);
-    expect(sanitizeSettings({ cases: [], enabledCases: ['T'] }).cases).toEqual([]);
-  });
-
-  it('carries over the old default of every group on as nothing picked, once', () => {
+  it('carries over the old default of every group on as nothing picked', () => {
     const every = GROUPS.map((g) => g.id);
     expect(sanitizeSettings({ enabledCases: [...CASE_IDS], groups: every }).groups).toEqual([]);
-    expect(sanitizeSettings({ groups: ['bookends'] }).groups).toEqual(['bookends']);
-    // New-style settings keep every group on if that's what was picked.
-    expect(sanitizeSettings({ cases: [], groups: every }).groups).toEqual(every);
-  });
-
-  it('deals only the picked cases', () => {
-    const s = { ...sanitizeSettings({}), cases: ['Ua' as const, 'Ub' as const] };
-    for (let i = 0; i < 40; i++) expect(['Ua', 'Ub']).toContain(generateTrial(s, [], null).caseId);
+    expect(sanitizeSettings({ enabledCases: [...CASE_IDS], groups: ['bookends'] }).groups).toEqual(['bookends']);
+    // Newer settings keep every group on if that's what was picked.
+    expect(sanitizeSettings({ groups: every }).groups).toEqual(every);
   });
 });

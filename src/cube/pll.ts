@@ -82,13 +82,6 @@ export const REFERENCE_ALGS: Record<CaseId, string> = {
   Z: "M' U M2 U M2 U M' U2 M2",
 };
 
-export const CASE_GROUPS: { label: string; ids: CaseId[] }[] = [
-  { label: 'Edges only', ids: ['H', 'Z', 'Ua', 'Ub'] },
-  { label: 'Corners only', ids: ['Aa', 'Ab', 'E'] },
-  { label: 'Adjacent swap', ids: ['T', 'F', 'Ja', 'Jb', 'Ra', 'Rb', 'Ga', 'Gb', 'Gc', 'Gd'] },
-  { label: 'Diagonal swap', ids: ['V', 'Y', 'Na', 'Nb'] },
-];
-
 export const mod4 = (n: number) => ((n % 4) + 4) % 4;
 
 /**

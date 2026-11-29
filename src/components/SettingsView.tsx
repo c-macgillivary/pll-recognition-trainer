@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { AUF_LABEL, CASE_GROUPS, CASE_IDS, CASES, normalize, type CaseId } from '../cube/pll';
+import { AUF_LABEL, CASE_IDS, CASES, normalize, type CaseId } from '../cube/pll';
 import { GROUPS, groupPicture, type GroupId } from '../cube/recognition';
 import { MiniStrip } from './RecognitionHelp';
 import { viewOptions } from '../lib/trial';
@@ -16,7 +16,6 @@ import { SyncSection } from './SyncSection';
 import type { SyncController, SyncState } from '../sync/controller';
 import { NumberField } from './NumberField';
 import { Slider } from './Slider';
-import { selectedCategories, toggleCase, toggleCategory } from '../lib/caseSelection';
 
 interface Props {
   settings: Settings;
@@ -73,50 +72,9 @@ export function SettingsView({ settings, update, replaceSettings, attempts, repl
 type SectionProps = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
 function CasesSection({ settings, update }: SectionProps) {
-  const on = new Set(settings.cases);
-  const allOn = CASE_IDS.every((id) => on.has(id));
-  const categoriesOn = new Set(selectedCategories(settings.cases));
   return (
     <section className="card">
       <h3>Case selection</h3>
-      <div className="field">
-        <div className="field-label">Cases</div>
-        <div className="chip-row">
-          <button className="chip-btn" onClick={() => update({ cases: allOn ? [] : [...CASE_IDS] })}>
-            {allOn ? 'Deselect all' : 'Select all'}
-          </button>
-          <span className="chip-sep" aria-hidden="true" />
-          {CASE_GROUPS.map((g) => (
-            <button
-              key={g.label}
-              className={`chip-btn ${categoriesOn.has(g.label) ? 'on' : ''}`}
-              onClick={() => update({ cases: toggleCategory(settings.cases, g.label) })}
-              aria-pressed={categoriesOn.has(g.label)}
-            >
-              {g.label}
-            </button>
-          ))}
-        </div>
-        <div className="case-grid">
-          {CASE_IDS.map((id) => (
-            <button
-              key={id}
-              className={`case-toggle ${on.has(id) ? 'on' : ''}`}
-              onClick={() => update({ cases: toggleCase(settings.cases, id) })}
-              aria-pressed={on.has(id)}
-            >
-              {id}
-            </button>
-          ))}
-        </div>
-        <div className="hint">
-          {on.size === 0
-            ? 'None selected, so every case comes up. Pick the ones you want to practise.'
-            : allOn
-              ? 'Every case comes up. Deselect all, then pick the cases you want to practise.'
-              : `${on.size} of 21 cases selected.`}
-        </div>
-      </div>
 
       <RecognitionGroups settings={settings} update={update} />
 
@@ -211,9 +169,7 @@ function RecognitionGroups({ settings, update }: SectionProps) {
           ? 'None selected, so every group comes up. Pick the ones you want to practise.'
           : allOn
             ? 'Every group comes up. Deselect all, then pick the groups you want to practise.'
-            : views
-              ? `${views} different views to practise. Random and targeted work within these groups.`
-              : "None of the selected cases look like this. Pick more cases or groups."}
+            : `${views} different views to practise. Random and targeted work within these groups.`}
       </div>
     </div>
   );
