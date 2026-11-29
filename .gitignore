@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Test coverage (vitest --coverage)
+coverage/
+
+# Logs
+*.log
+logs/
+
+# Environment files (an .env.example is still committed)
+.env
+.env.*
+!.env.example
+*.local
+
+# Hosting / deploy tool state
+.vercel/
+.netlify/
+.wrangler/
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Files exported from the app (your own settings and stats)
+pll-trainer-*.json

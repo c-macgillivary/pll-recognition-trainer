@@ -1,0 +1,60 @@
+# PLL Recognition Trainer
+
+Practise recognising PLL cases from two sides. Type the case on your keyboard, optionally
+with the AUF, and get timed. Your stats show what's slow, and targeted practice drills it.
+
+## Getting started
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173> and press **Space**.
+
+## Training
+
+Type the case name (`aa`, `gd`, `v`…); it's checked as soon as it's complete. Turn off
+**Full name** to type just the letter instead: `g` for any G perm, `j` for either J.
+
+| Key | |
+| --- | --- |
+| Letters | The case |
+| `f` / `j` | AUF: `f` = U', `j` = U, double tap (or `k`) = U2 |
+| `Space` / `Enter` | Start, continue, or submit |
+| `Enter` on an empty answer | Don't know |
+| `Esc` | Pause |
+
+**AUF** (optional, in the toolbar, with full names on):
+
+- **Pre-AUF**: the U turn before your algorithm, typed before the name: `j ga`
+- **AUF**: the U turn after your algorithm, typed after the name, then `Space`: `ga f`
+- Both together: `j ga f`
+
+After a miss you see the hidden sides, the answer, and the recognition rule for what you saw.
+
+## Other features
+
+- **Targeted practice**: deals the cases you're slow at or miss more often
+- **Recognition groups**: practise only cases that look a certain way from the front two
+  sides (bookends, double bars, lone lights…)
+- **Sessions**: set a number of cases and get a summary at the end; `0` is endless
+- **Your algorithms**: enter the algs you use, and the AUF answers match them
+- **Colours**: your colour scheme, cross colour(s) and cube angle
+- **Stats**: per case and per group, averages and your most common mix-ups
+- **Backups**: export and import your settings and stats
+- **Google sync**: optional, to keep everything in sync across devices
+  ([setup](docs/google-sync-setup.md))
+
+Your data is saved in your browser. It stays after closing the tab, but not in private windows.
+
+## Development
+
+```bash
+npm test        # unit tests
+npm run build   # type-check and build to dist/
+```
+
+How the code works: [docs/architecture.md](docs/architecture.md).

@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest';
+import { CASES, makeState, type CaseId, type LLState } from '../cube/pll';
+import { analyseAlg } from '../cube/algs';
+import { orientation } from '../cube/colors';
+import { groupOf, viewKey, viewOf } from '../cube/recognition';
+import { expectedFor, generateTrial, judge, perAlg, representative, viewOptions, viewProbabilities, type Trial } from './trial';
+import { sanitizeSettings } from './settings';
+import type { Answer } from './input';
+
+function trial(caseId: CaseId, x: number, y: number, pre: boolean, post: boolean, exacts?: LLState[]): Trial {
+  const ex = exacts ?? [CASES[caseId].exact];
+  const ll = makeState(ex[0], x, y);
+  const pattern = viewOf(ll, [0, 3]);
+  return {
+    id: 1, caseId, ll, orient: orientation('Y', 'G'), exacts: ex, algs: ex.map(() => ''),
+    expected: expectedFor(ll, ex), pre, post, letter: false, view: 'FR',
+    pattern, patternKey: viewKey(pattern), group: groupOf(pattern).group,
+  };
+}
+const ans = (caseId: CaseId, pre: number, post: number): Answer => ({ caseId, family: caseId[0], pre, post, preKeys: '', postKeys: '' });
+const exactOf = (alg: string) => {
+  const info = analyseAlg(alg);
+  if (!info.ok) throw new Error(info.error);
+  return info.exact;
+};
+
+describe('judge', () => {
+  it('checks only what was asked for', () => {
+    const t = trial('Ga', 1, 3, false, false);
+    expect(judge(t, ans('Ga', 0, 0)).ok).toBe(true);
+    expect(judge(t, ans('Gb', 0, 0))).toMatchObject({ ok: false, caseOk: false });
+    expect(judge(t, null).ok).toBe(false);
+  });
+
+  it('pre-AUF', () => {
+    const t = trial('Ga', 1, 3, true, false);
+    expect(judge(t, ans('Ga', 1, 0)).ok).toBe(true);
+    expect(judge(t, ans('Ga', 3, 0))).toMatchObject({ ok: false, caseOk: true, preOk: false });
+  });
+
+  it('AUF after', () => {
+    const t = trial('Ga', 1, 3, false, true);
+    expect(judge(t, ans('Ga', 0, 3)).ok).toBe(true);
+    expect(judge(t, ans('Ga', 0, 1))).toMatchObject({ ok: false, postOk: false });
+  });
+
+  it('both: the pair has to match', () => {
+    const t = trial('Ga', 1, 3, true, true);
+    expect(judge(t, ans('Ga', 1, 3)).ok).toBe(true);
+    expect(judge(t, ans('Ga', 1, 1))).toMatchObject({ ok: false, preOk: true, postOk: false });
+    expect(judge(t, ans('Ga', 3, 3))).toMatchObject({ ok: false, preOk: false, postOk: true });
+  });
+
+  it('symmetric cases: H accepts any angle with its matching AUF after', () => {
+    const t = trial('H', 0, 2, true, true);
+    expect(t.expected.pre).toEqual([0, 1, 2, 3]);
+    for (const p of t.expected.pairs) expect(judge(t, ans('H', p.pre, p.post)).ok).toBe(true);
+    expect(judge(t, ans('H', 1, 2)).ok).toBe(false);
+    // Typing only the AUF after assumes no pre-AUF for H.
+    const p = trial('H', 0, 2, false, true);
+    expect(p.expected.post).toEqual([2]);
+    expect(representative(p.expected)).toMatchObject({ pre: 0, post: 2 });
+  });
+});
+
+describe('several algorithms for a case', () => {
+  const front = "R U R' U' R' F R2 U' R' U' R U R' F'";
+  const back = `y2 ${front}`;
+
+  it('accepts the pre-AUF and AUF of any of them', () => {
+    const exacts = [exactOf(front), exactOf(back)];
+    // Shown needing U2 for the front algorithm, so nothing for the back one.
+    const t = trial('T', 2, 0, true, true, exacts);
+    expect(t.expected.pre.sort()).toEqual([0, 2]);
+    const each = perAlg(t.expected, 2);
+    expect(each.map((s) => s.pre)).toEqual([2, 0]);
+    for (const s of each) expect(judge(t, ans('T', s.pre, s.post)).ok).toBe(true);
+    // Mixing one algorithm's pre-AUF with the other's AUF is wrong.
+    expect(judge(t, ans('T', 2, each[1].post)).ok).toBe(each[0].post === each[1].post);
+    expect(representative(t.expected)).toMatchObject({ pre: 0, alg: 1 });
+  });
+
+  it('knows algorithms for the same angle can leave the U layer differently', () => {
+    const short = exactOf("R U R' F' R U R' U' R' F R2 U' R'");
+    const long = exactOf("R U R' F' R U R' U' R' F R2 U' R' U'");
+    const t = trial('Jb', 0, 0, false, true, [long, short]);
+    expect(t.expected.post.sort()).toEqual([0, 3]);
+    expect(judge(t, ans('Jb', 0, 0)).ok).toBe(true);
+    expect(judge(t, ans('Jb', 0, 3)).ok).toBe(true);
+    expect(judge(t, ans('Jb', 0, 1)).ok).toBe(false);
+  });
+});
+
+describe('settings migration', () => {
+  it('turns the previous angle / ending settings into algorithms', () => {
+    const s = sanitizeSettings({ angles: { T: 1 }, endAufs: { Jb: 3 } });
+    expect(s.algs.T).toEqual([`U ${CASES.T.alg} U'`]);
+    expect(s.algs.Jb).toEqual([`${CASES.Jb.alg} U`]);
+    // Same meaning as before: angle 1 = the reference started one quarter turn round.
+    // A state needing U before / U' after with the reference algorithm needs nothing with
+    // the reference started from one quarter turn round (which is what angle 1 meant).
+    const shown = makeState(CASES.T.exact, 1, 3);
+    expect(expectedFor(shown, [CASES.T.exact]).pairs).toEqual([{ pre: 1, post: 3, alg: 0 }]);
+    expect(expectedFor(shown, [exactOf(s.algs.T![0])]).pairs).toEqual([{ pre: 0, post: 0, alg: 0 }]);
+    // Ending 3 meant "this algorithm leaves U'": the migrated algorithm adds the U back.
+    const jb = makeState(CASES.Jb.exact, 0, 0);
+    expect(expectedFor(jb, [exactOf(s.algs.Jb![0])]).pairs).toEqual([{ pre: 0, post: 3, alg: 0 }]);
+  });
+});
+
+describe('letter-only judging', () => {
+  it('only the letter has to match', () => {
+    const t = { ...trial('Gd', 1, 0, false, false), letter: true };
+    expect(judge(t, { caseId: null, family: 'G', pre: 0, post: 0, preKeys: '', postKeys: '' }).ok).toBe(true);
+    expect(judge(t, { caseId: null, family: 'J', pre: 0, post: 0, preKeys: '', postKeys: '' }).ok).toBe(false);
+  });
+});
+
+describe('practising recognition groups', () => {
+  const base = sanitizeSettings({});
+
+  it('only deals views from the chosen groups', () => {
+    const s = { ...base, groups: ['bookends', 'double-bars'] as const } as unknown as typeof base;
+    for (let i = 0; i < 200; i++) {
+      const t = generateTrial(s, [], null);
+      expect(['bookends', 'double-bars']).toContain(t.group);
+    }
+    expect(viewOptions(s)).toHaveLength(16);
+  });
+
+  it('targeted mode favours the views you miss within the group', () => {
+    const s = { ...base, mode: 'targeted', groups: ['bookends'] } as unknown as typeof base;
+    const opts = viewOptions(s);
+    const hard = opts[0];
+    const attempts = opts.flatMap((o, i) =>
+      Array.from({ length: 4 }, (_, k) => ({
+        t: i * 10 + k, s: 1, c: o.id, ms: 900, ok: o !== hard, v: o.key, m: 't' as const, ...(o === hard ? { a: 'T' } : {}),
+      })),
+    );
+    const probs = viewProbabilities(s, attempts, null);
+    const pHard = probs.find((v) => v.option.key === hard.key)!.p;
+    for (const { option, p } of probs) if (option.key !== hard.key) expect(pHard).toBeGreaterThan(p * 3);
+  });
+
+  it('every view has the group it was dealt for', () => {
+    const s = { ...base, groups: ['lone-lights'] } as unknown as typeof base;
+    for (const o of viewOptions(s)) expect(o.group).toBe('lone-lights');
+  });
+});
+
+describe('full name mode and group selection', () => {
+  it('carries over the old letter-only setting', () => {
+    expect(sanitizeSettings({}).fullNames).toBe(true);
+    expect(sanitizeSettings({ letterOnly: true }).fullNames).toBe(false);
+    expect(sanitizeSettings({ letterOnly: false }).fullNames).toBe(true);
+    expect(sanitizeSettings({ fullNames: false, letterOnly: false }).fullNames).toBe(false);
+  });
+
+  it('asks for no AUFs without full names, and deals letter-only cases', () => {
+    const s = { ...sanitizeSettings({}), fullNames: false, preAuf: true, postAuf: true };
+    const t = generateTrial(s, [], null);
+    expect(t).toMatchObject({ letter: true, pre: false, post: false });
+  });
+
+  it('treats no selected groups like all of them', () => {
+    const none = { ...sanitizeSettings({}), groups: [] };
+    expect(sanitizeSettings({ groups: [] }).groups).toEqual([]);
+    expect(viewOptions(none)).toHaveLength(71);
+  });
+});
