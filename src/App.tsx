@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trainer } from './components/Trainer';
 import { StatsView } from './components/StatsView';
-import { SettingsView } from './components/SettingsView';
+import { SettingsView, type SettingsSection } from './components/SettingsView';
 import { syncBadge } from './components/SyncSection';
 import { MobileNotice } from './components/MobileNotice';
 import logoUrl from './assets/logo.svg';
@@ -41,6 +41,7 @@ export default function App() {
   const [attempts, setAttempts] = useState<Attempt[]>(loadAttempts);
   const [sessionId, setSessionId] = useState(() => Date.now());
   const [tab, setTab] = useState<Tab>('train');
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('cases');
   const [mobileNotice, setMobileNotice] = useState(() => isMobile(currentDevice()) && !mobileNoticeDismissed());
 
   // Data merged in from the cloud replaces what's here without counting as a local change.
@@ -167,6 +168,8 @@ export default function App() {
             replaceAttempts={replaceAttempts}
             syncState={syncState}
             sync={sync}
+            section={settingsSection}
+            onSection={setSettingsSection}
           />
         )}
       </main>

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { AUF_LABEL, CASE_GROUPS, CASE_IDS, CASES, normalize, type CaseId } from '../cube/pll';
 import { GROUPS, groupPicture, type GroupId } from '../cube/recognition';
 import { MiniStrip } from './RecognitionHelp';
@@ -26,17 +26,46 @@ interface Props {
   replaceAttempts: (a: Attempt[], reset: boolean) => void;
   syncState: SyncState;
   sync: SyncController;
+  section: SettingsSection;
+  onSection: (section: SettingsSection) => void;
 }
 
-export function SettingsView({ settings, update, replaceSettings, attempts, replaceAttempts, syncState, sync }: Props) {
+export type SettingsSection = 'cases' | 'input' | 'cube' | 'algs' | 'sync' | 'data';
+
+const SECTIONS: [SettingsSection, string][] = [
+  ['cases', 'Case selection'],
+  ['input', 'Input'],
+  ['cube', 'Cube'],
+  ['algs', 'Your algorithms'],
+  ['sync', 'Google sync'],
+  ['data', 'Data'],
+];
+
+/** One section at a time, picked from the menu (a sidebar, or a row on narrow screens). */
+export function SettingsView({ settings, update, replaceSettings, attempts, replaceAttempts, syncState, sync, section, onSection }: Props) {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [section]);
+
   return (
-    <div className="settings-view">
-      <CasesSection settings={settings} update={update} />
-      <AnsweringSection settings={settings} update={update} />
-      <AppearanceSection settings={settings} update={update} />
-      <AlgsSection settings={settings} update={update} />
-      <SyncSection state={syncState} sync={sync} />
-      <DataSection settings={settings} attempts={attempts} replaceSettings={replaceSettings} replaceAttempts={replaceAttempts} />
+    <div className="settings-layout">
+      <nav className="settings-nav" aria-label="Settings sections">
+        {SECTIONS.map(([id, label]) => (
+          <button key={id} className={section === id ? 'on' : ''} aria-current={section === id ? 'page' : undefined} onClick={() => onSection(id)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="settings-panel">
+        {section === 'cases' && <CasesSection settings={settings} update={update} />}
+        {section === 'input' && <InputSection settings={settings} update={update} />}
+        {section === 'cube' && <AppearanceSection settings={settings} update={update} />}
+        {section === 'algs' && <AlgsSection settings={settings} update={update} />}
+        {section === 'sync' && <SyncSection state={syncState} sync={sync} />}
+        {section === 'data' && (
+          <DataSection settings={settings} attempts={attempts} replaceSettings={replaceSettings} replaceAttempts={replaceAttempts} />
+        )}
+      </div>
     </div>
   );
 }
@@ -49,7 +78,7 @@ function CasesSection({ settings, update }: SectionProps) {
   const categoriesOn = new Set(selectedCategories(settings.cases));
   return (
     <section className="card">
-      <h3>Practice</h3>
+      <h3>Case selection</h3>
       <div className="field">
         <div className="field-label">Cases</div>
         <div className="chip-row">
@@ -192,7 +221,7 @@ function RecognitionGroups({ settings, update }: SectionProps) {
 
 const focusLabel = (f: number) => (f <= 1 ? 'Gentle' : f <= 2 ? 'Normal' : f <= 3 ? 'Strong' : 'Very strong');
 
-function AnsweringSection({ settings, update }: SectionProps) {
+function InputSection({ settings, update }: SectionProps) {
   const [keys, setKeys] = useState<AufKeys>(settings.aufKeys);
   const keysOk = validAufKeys(keys);
   const setKey = (k: keyof AufKeys, v: string) => {
@@ -202,7 +231,7 @@ function AnsweringSection({ settings, update }: SectionProps) {
   };
   return (
     <section className="card">
-      <h3>Answering</h3>
+      <h3>Input</h3>
       <Check checked={settings.fullNames} onChange={(fullNames) => update({ fullNames })}>
         <strong>Full name mode</strong>: type the whole case name (<kbd>ga</kbd>, <kbd>jb</kbd>). Turn it off to type just
         the letter (<kbd>g</kbd> for any G perm), which submits straight away. Pre-AUF and AUF need full name mode.
