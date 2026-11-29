@@ -4,6 +4,8 @@ import { StatsView } from './components/StatsView';
 import { SettingsView, type SettingsSection } from './components/SettingsView';
 import { syncBadge } from './components/SyncSection';
 import { MobileNotice } from './components/MobileNotice';
+import { ShortcutHelp } from './components/ShortcutHelp';
+import { useShortcuts } from './lib/shortcuts';
 import logoUrl from './assets/logo.svg';
 import { currentDevice, isMobile } from './lib/device';
 import {
@@ -43,6 +45,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('train');
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('cases');
   const [mobileNotice, setMobileNotice] = useState(() => isMobile(currentDevice()) && !mobileNoticeDismissed());
+  const [shortcutHelp, setShortcutHelp] = useState(false);
 
   // Data merged in from the cloud replaces what's here without counting as a local change.
   const { state: syncState, sync } = useSync(settings, attempts, (s, a) => {
@@ -97,6 +100,24 @@ export default function App() {
     if (settings.theme === 'auto') delete root.dataset.theme;
     else root.dataset.theme = settings.theme;
   }, [settings.theme]);
+
+  // 1 / 2 / 3 switch views, ? lists every shortcut, ` switches Random / Targeted while training.
+  useShortcuts((key) => {
+    const to = TABS[Number(key) - 1];
+    if (/^[1-3]$/.test(key) && to) {
+      setTab(to[0]);
+      return true;
+    }
+    if (key === '?') {
+      setShortcutHelp(true);
+      return true;
+    }
+    if (key === '`' && tab === 'train') {
+      update({ mode: settings.mode === 'random' ? 'targeted' : 'random' });
+      return true;
+    }
+  }, !mobileNotice);
+  const closeShortcutHelp = useCallback(() => setShortcutHelp(false), []);
 
   const badge = syncBadge(syncState);
 
@@ -155,7 +176,7 @@ export default function App() {
             addAttempt={addAttempt}
             sessionId={sessionId}
             newSession={() => setSessionId(Date.now())}
-            active={tab === 'train' && !mobileNotice}
+            active={tab === 'train' && !mobileNotice && !shortcutHelp}
           />
         </div>
         {tab === 'stats' && <StatsView attempts={attempts} settings={settings} sessionId={sessionId} />}
@@ -173,6 +194,7 @@ export default function App() {
           />
         )}
       </main>
+      {shortcutHelp && <ShortcutHelp settings={settings} onClose={closeShortcutHelp} />}
       {mobileNotice && (
         <MobileNotice
           onContinue={() => {

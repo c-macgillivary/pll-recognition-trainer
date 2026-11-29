@@ -16,6 +16,7 @@ import { SyncSection } from './SyncSection';
 import type { SyncController, SyncState } from '../sync/controller';
 import { NumberField } from './NumberField';
 import { Slider } from './Slider';
+import { cycle, useShortcuts } from '../lib/shortcuts';
 
 interface Props {
   settings: Settings;
@@ -44,6 +45,12 @@ export function SettingsView({ settings, update, replaceSettings, attempts, repl
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [section]);
+  // [ and ] step through the sections.
+  useShortcuts((key) => {
+    if (key !== '[' && key !== ']') return;
+    onSection(cycle(SECTIONS.map(([id]) => id), section, key === ']' ? 1 : -1));
+    return true;
+  });
 
   return (
     <div className="settings-layout">

@@ -1175,6 +1175,31 @@ tr.faded td {
   margin: 0 0 4px;
   font-size: 1.15rem;
 }
+.shortcut-help table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 4px;
+}
+.shortcut-help th,
+.shortcut-help td {
+  text-align: left;
+  padding: 5px 8px 5px 0;
+  vertical-align: top;
+}
+.shortcut-help th {
+  font-weight: 600;
+  color: var(--muted);
+  width: 5.5em;
+}
+.shortcut-help tr.first th,
+.shortcut-help tr.first td {
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+}
+.shortcut-help .keys {
+  white-space: nowrap;
+  width: 6.5em;
+}
 .mobile-notice p {
   margin: 10px 0 0;
 }

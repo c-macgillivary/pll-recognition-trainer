@@ -27,6 +27,10 @@ for either J.
 | `Space` / `Enter` | Start, continue, or submit |
 | `Enter` on an empty answer | Don't know |
 | `Esc` | Pause |
+| `1` / `2` / `3` | Train / Stats / Settings |
+| `` ` `` | Switch Random / Targeted |
+| `[` / `]` | Previous / next section (Settings) or AUF filter (Stats) |
+| `?` | List every shortcut |
 
 **AUF** (optional, in Settings → Input, with full names on):
 

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { cycle, useShortcuts } from '../lib/shortcuts';
 import { AUF_LABEL, CASE_IDS, normalize, type CaseId } from '../cube/pll';
 import { exactsFor } from '../cube/algs';
 import { GROUPS, groupOf, type GroupId, type Six } from '../cube/recognition';
@@ -44,6 +45,12 @@ export function StatsView({ attempts, settings, sessionId }: Props) {
   const [scope, setScope] = useState<Scope>('all');
   const [aufFilter, setAufFilter] = useState<AufFilter>(aufModeOf(settings) as AufFilter);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'mean', dir: -1 });
+  // [ and ] step through the AUF filter.
+  useShortcuts((key) => {
+    if (key !== '[' && key !== ']') return;
+    setAufFilter((f) => cycle(MODE_NAMES.map(([m]) => m), f, key === ']' ? 1 : -1));
+    return true;
+  });
   const orient = useIconOrientation(settings);
 
   const filtered = useMemo(

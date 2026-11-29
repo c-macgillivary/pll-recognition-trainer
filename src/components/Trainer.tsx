@@ -529,6 +529,9 @@ export function Trainer(props: Props) {
                 </div>
               )}
               <KeyHelp settings={settings} />
+              <div className="muted small">
+                <kbd>?</kbd> shows every keyboard shortcut
+              </div>
             </div>
           )}
           {length > 0 && (st.phase === 'running' || st.phase === 'correct' || st.phase === 'wrong') && (
