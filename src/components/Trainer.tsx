@@ -371,7 +371,7 @@ export function Trainer(props: Props) {
     settings.fullNames,
     settings.instantAuf,
     settings.aufKeys,
-    settings.enabledCases,
+    settings.cases,
     settings.algs,
     settings.crossColors,
   ]);

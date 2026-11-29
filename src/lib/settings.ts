@@ -12,7 +12,8 @@ export interface Settings {
   preAuf: boolean;
   /** Type the AUF (U turn after the algorithm) after the case name. */
   postAuf: boolean;
-  enabledCases: CaseId[];
+  /** Cases to practise. All or none = every case. */
+  cases: CaseId[];
   /** Recognition groups to practise (what the two visible sides show). All or none = no restriction. */
   groups: GroupId[];
   /** Type the whole case name (Ga). Off: just the letter (G), and no AUFs. */
@@ -52,8 +53,9 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: 'random',
   preAuf: false,
   postAuf: false,
-  enabledCases: [...CASE_IDS],
-  groups: GROUPS.map((g) => g.id),
+  // Nothing picked = everything comes up, so a first click picks just that case or group.
+  cases: [],
+  groups: [],
   fullNames: true,
   distribution: 'equal',
   focus: 2,
@@ -86,7 +88,11 @@ const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fa
 export function sanitizeSettings(raw: unknown): Settings {
   const d = DEFAULT_SETTINGS;
   if (!isObj(raw)) return d;
-  const enabled = Array.isArray(raw.enabledCases) ? raw.enabledCases.filter((c): c is CaseId => typeof c === 'string' && isCaseId(c)) : d.enabledCases;
+  const caseList = (v: unknown) => (Array.isArray(v) ? CASE_IDS.filter((c) => v.includes(c)) : undefined);
+  // `cases` replaced `enabledCases`, which had every case switched on by default. Every case
+  // on means the same as none picked, so that becomes the new default of none picked.
+  const oldCases = caseList(raw.enabledCases);
+  const cases = caseList(raw.cases) ?? (oldCases && oldCases.length < CASE_IDS.length ? oldCases : d.cases);
   const cross = Array.isArray(raw.crossColors)
     ? raw.crossColors.filter((c): c is ColorKey => COLOR_KEYS.includes(c as ColorKey))
     : d.crossColors;
@@ -125,7 +131,9 @@ export function sanitizeSettings(raw: unknown): Settings {
     }
   }
   const groupIds = GROUPS.map((g) => g.id);
-  const groups = Array.isArray(raw.groups) ? groupIds.filter((g) => (raw.groups as unknown[]).includes(g)) : d.groups;
+  let groups = Array.isArray(raw.groups) ? groupIds.filter((g) => (raw.groups as unknown[]).includes(g)) : d.groups;
+  // Settings from before `cases` had every group on by default too: that also becomes none picked.
+  if (raw.cases === undefined && groups.length === groupIds.length) groups = [];
   return {
     mode: pick(raw.mode, ['random', 'targeted'] as const, d.mode),
     groups,
@@ -133,7 +141,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     fullNames: bool(raw.fullNames, typeof raw.letterOnly === 'boolean' ? !raw.letterOnly : d.fullNames),
     preAuf: bool(raw.preAuf, d.preAuf),
     postAuf: bool(raw.postAuf, d.postAuf),
-    enabledCases: enabled.length ? CASE_IDS.filter((c) => enabled.includes(c)) : d.enabledCases,
+    cases,
     distribution: pick(raw.distribution, ['equal', 'realistic'] as const, d.distribution),
     focus: num(raw.focus, 0.5, 4, d.focus),
     avoidRepeat: bool(raw.avoidRepeat, d.avoidRepeat),

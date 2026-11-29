@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CASES, makeState, type CaseId, type LLState } from '../cube/pll';
+import { CASE_IDS, CASES, makeState, type CaseId, type LLState } from '../cube/pll';
 import { analyseAlg } from '../cube/algs';
 import { orientation } from '../cube/colors';
-import { groupOf, viewKey, viewOf } from '../cube/recognition';
+import { GROUPS, groupOf, viewKey, viewOf } from '../cube/recognition';
 import { expectedFor, generateTrial, judge, perAlg, representative, viewOptions, viewProbabilities, type Trial } from './trial';
 import { sanitizeSettings } from './settings';
 import type { Answer } from './input';
@@ -166,5 +166,36 @@ describe('full name mode and group selection', () => {
     const none = { ...sanitizeSettings({}), groups: [] };
     expect(sanitizeSettings({ groups: [] }).groups).toEqual([]);
     expect(viewOptions(none)).toHaveLength(71);
+  });
+});
+
+describe('case selection', () => {
+  it('starts with nothing picked, which means every case', () => {
+    const s = sanitizeSettings({});
+    expect(s.cases).toEqual([]);
+    expect(s.groups).toEqual([]);
+    expect(viewOptions(s)).toHaveLength(71);
+  });
+
+  it('carries over the old list of switched-on cases', () => {
+    // The old default (every case on) becomes nothing picked; a narrower choice is kept.
+    expect(sanitizeSettings({ enabledCases: [...CASE_IDS] }).cases).toEqual([]);
+    expect(sanitizeSettings({ enabledCases: ['T', 'Aa', 'nope'] }).cases).toEqual(['Aa', 'T']);
+    // Once there's a new-style list, it wins, including picking every case on purpose.
+    expect(sanitizeSettings({ cases: [...CASE_IDS], enabledCases: ['T'] }).cases).toEqual([...CASE_IDS]);
+    expect(sanitizeSettings({ cases: [], enabledCases: ['T'] }).cases).toEqual([]);
+  });
+
+  it('carries over the old default of every group on as nothing picked, once', () => {
+    const every = GROUPS.map((g) => g.id);
+    expect(sanitizeSettings({ enabledCases: [...CASE_IDS], groups: every }).groups).toEqual([]);
+    expect(sanitizeSettings({ groups: ['bookends'] }).groups).toEqual(['bookends']);
+    // New-style settings keep every group on if that's what was picked.
+    expect(sanitizeSettings({ cases: [], groups: every }).groups).toEqual(every);
+  });
+
+  it('deals only the picked cases', () => {
+    const s = { ...sanitizeSettings({}), cases: ['Ua' as const, 'Ub' as const] };
+    for (let i = 0; i < 40; i++) expect(['Ua', 'Ub']).toContain(generateTrial(s, [], null).caseId);
   });
 });

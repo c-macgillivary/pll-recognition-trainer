@@ -860,6 +860,12 @@ tr.faded td {
   border-color: var(--accent);
   color: var(--accent);
 }
+.chip-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 3px 4px;
+  background: var(--border);
+}
 .case-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));

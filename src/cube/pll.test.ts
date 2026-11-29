@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   aufPairs,
+  CASE_GROUPS,
   CASE_IDS,
   CASES,
   identifyCase,
@@ -173,4 +174,24 @@ describe('AUFs', () => {
     expect(preAufs(rotateCase(CASES.T.exact, 1), CASES.T.exact)).toEqual([1]);
   });
 
+});
+
+describe('case categories', () => {
+  /** What happens to the corners, judged at whichever AUF makes it clearest. */
+  function category(id: CaseId): string {
+    const states = [0, 1, 2, 3].map((y) => makeState(CASES[id].exact, 0, y));
+    const placed = (p: number[]) => p.filter((home, slot) => home === slot).length;
+    if (states.some((s) => placed(s.cp) === 4)) return 'Edges only';
+    if (states.some((s) => placed(s.ep) === 4)) return 'Corners only';
+    // Otherwise there's an AUF where exactly two corners are swapped: next to each other or diagonal.
+    const s = states.find((st) => placed(st.cp) === 2)!;
+    const [a, b] = s.cp.flatMap((home, slot) => (home === slot ? [] : [slot]));
+    return mod4(b - a) === 2 ? 'Diagonal swap' : 'Adjacent swap';
+  }
+
+  it('put every case in exactly one category, matching what its corners do', () => {
+    const seen = CASE_GROUPS.flatMap((g) => g.ids);
+    expect([...seen].sort()).toEqual([...CASE_IDS].sort());
+    for (const g of CASE_GROUPS) for (const id of g.ids) expect(category(id), id).toBe(g.label);
+  });
 });

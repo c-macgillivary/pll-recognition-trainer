@@ -95,7 +95,7 @@ export function judge(t: Trial, a: Answer | null): Judgement {
   return { ok: caseOk && preOk && postOk, caseOk, preOk, postOk };
 }
 
-export const enabledCases = (s: Settings): CaseId[] => (s.enabledCases.length ? s.enabledCases : [...CASE_IDS]);
+export const enabledCases = (s: Settings): CaseId[] => (s.cases.length ? s.cases : [...CASE_IDS]);
 
 /** One way a case can look: the case seen from one side, and what that view is. */
 export interface ViewOption {

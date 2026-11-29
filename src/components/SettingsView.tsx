@@ -43,21 +43,20 @@ export function SettingsView({ settings, update, replaceSettings, attempts, repl
 type SectionProps = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
 function CasesSection({ settings, update }: SectionProps) {
-  const enabled = new Set(settings.enabledCases);
-  const set = (ids: Iterable<CaseId>) => {
-    const next = CASE_IDS.filter((c) => new Set(ids).has(c));
-    if (next.length) update({ enabledCases: next });
-  };
+  const on = new Set(settings.cases);
+  const allOn = CASE_IDS.every((id) => on.has(id));
+  const set = (ids: Set<CaseId>) => update({ cases: CASE_IDS.filter((c) => ids.has(c)) });
   const toggle = (id: CaseId) => {
-    const next = new Set(enabled);
+    const next = new Set(on);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     set(next);
   };
-  const toggleGroup = (ids: CaseId[]) => {
-    const allOn = ids.every((id) => enabled.has(id));
-    const next = new Set(enabled);
-    ids.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
+  /** A category on (all its cases picked) is switched off; otherwise its cases are added. */
+  const toggleCategory = (ids: CaseId[]) => {
+    const categoryOn = ids.every((id) => on.has(id));
+    const next = new Set(on);
+    ids.forEach((id) => (categoryOn ? next.delete(id) : next.add(id)));
     set(next);
   };
   return (
@@ -66,27 +65,33 @@ function CasesSection({ settings, update }: SectionProps) {
       <div className="field">
         <div className="field-label">Cases</div>
         <div className="chip-row">
-          <button className={`chip-btn ${enabled.size === CASE_IDS.length ? 'on' : ''}`} onClick={() => set(CASE_IDS)}>
-            All
+          <button className="chip-btn" onClick={() => update({ cases: allOn ? [] : [...CASE_IDS] })}>
+            {allOn ? 'Deselect all' : 'Select all'}
           </button>
-          {CASE_GROUPS.map((g) => (
-            <button
-              key={g.label}
-              className={`chip-btn ${g.ids.every((id) => enabled.has(id)) ? 'on' : ''}`}
-              onClick={() => toggleGroup(g.ids)}
-            >
-              {g.label}
-            </button>
-          ))}
+          <span className="chip-sep" aria-hidden="true" />
+          {CASE_GROUPS.map((g) => {
+            const categoryOn = g.ids.every((id) => on.has(id));
+            return (
+              <button key={g.label} className={`chip-btn ${categoryOn ? 'on' : ''}`} onClick={() => toggleCategory(g.ids)} aria-pressed={categoryOn}>
+                {g.label}
+              </button>
+            );
+          })}
         </div>
         <div className="case-grid">
           {CASE_IDS.map((id) => (
-            <button key={id} className={`case-toggle ${enabled.has(id) ? 'on' : ''}`} onClick={() => toggle(id)} aria-pressed={enabled.has(id)}>
+            <button key={id} className={`case-toggle ${on.has(id) ? 'on' : ''}`} onClick={() => toggle(id)} aria-pressed={on.has(id)}>
               {id}
             </button>
           ))}
         </div>
-        <div className="hint">{settings.enabledCases.length} of 21 selected. At least one has to stay on.</div>
+        <div className="hint">
+          {on.size === 0
+            ? 'None selected, so every case comes up. Pick the ones you want to practise.'
+            : allOn
+              ? 'Every case comes up. Deselect all, then pick the cases you want to practise.'
+              : `${on.size} of 21 cases selected.`}
+        </div>
       </div>
 
       <RecognitionGroups settings={settings} update={update} />
