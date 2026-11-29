@@ -4,6 +4,7 @@ import { StatsView } from './components/StatsView';
 import { SettingsView } from './components/SettingsView';
 import { syncBadge } from './components/SyncSection';
 import { MobileNotice } from './components/MobileNotice';
+import logoUrl from './assets/logo.svg';
 import { currentDevice, isMobile } from './lib/device';
 import {
   dismissMobileNotice,
@@ -108,7 +109,7 @@ export default function App() {
             onClick={() => setTab('train')}
             aria-label="PLL Recognition Trainer: go to training"
           >
-            <img src="./favicon.svg" alt="" width={26} height={26} />
+            <img src={logoUrl} alt="" width={40} height={40} />
             <span>PLL Recognition Trainer</span>
           </button>
           <a
