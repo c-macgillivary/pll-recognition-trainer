@@ -88,7 +88,8 @@ times and a small floor so every case still comes up. Unseen cases count as hard
 
 Settings and answers live in `localStorage` (answers capped at 30,000, about 70 bytes each).
 Export files are JSON `{ app, version, settings?, attempts? }`; older versions are migrated
-when read.
+when read. The one exception is the phone and tablet notice (`src/lib/device.ts`): once it's
+dismissed, that's kept in `sessionStorage`, so the notice comes back only in a new tab.
 
 Google sync stores one Firestore document per user (`users/{uid}`): the settings and
 answers as gzipped JSON plus two timestamps. Each sync runs in a transaction that merges the

@@ -63,6 +63,28 @@ export function loadSyncMeta(): SyncMeta {
 
 export const saveSyncMeta = (m: SyncMeta) => write(SYNC_KEY, m);
 
+/**
+ * The mobile notice is remembered in sessionStorage: it stays dismissed through reloads,
+ * but comes back once the tab is closed.
+ */
+const MOBILE_NOTICE_KEY = 'pll-trainer.mobile-notice';
+
+export function mobileNoticeDismissed(): boolean {
+  try {
+    return sessionStorage.getItem(MOBILE_NOTICE_KEY) === 'dismissed';
+  } catch {
+    return false;
+  }
+}
+
+export function dismissMobileNotice(): void {
+  try {
+    sessionStorage.setItem(MOBILE_NOTICE_KEY, 'dismissed');
+  } catch {
+    // Storage is blocked: the notice just shows again on the next load.
+  }
+}
+
 /** An export file: settings, stats, or both. */
 export interface Backup {
   app: 'pll-trainer';

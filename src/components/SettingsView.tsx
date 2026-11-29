@@ -15,6 +15,7 @@ import { DataSection } from './DataSection';
 import { SyncSection } from './SyncSection';
 import type { SyncController, SyncState } from '../sync/controller';
 import { NumberField } from './NumberField';
+import { Slider } from './Slider';
 
 interface Props {
   settings: Settings;
@@ -103,17 +104,16 @@ function CasesSection({ settings, update }: SectionProps) {
       </div>
 
       <div className="field">
-        <label className="field-label" htmlFor="focus">
-          Targeted mode focus: <strong>{focusLabel(settings.focus)}</strong>
-        </label>
-        <input
+        <Slider
           id="focus"
-          type="range"
+          label="Targeted mode focus"
           min={0.5}
           max={4}
           step={0.25}
           value={settings.focus}
-          onChange={(e) => update({ focus: Number(e.target.value) })}
+          format={focusLabel}
+          ends={['Gentle', 'Very strong']}
+          onChange={(focus) => update({ focus })}
         />
         <div className="hint">
           How much more often slow and missed cases come up. Cases you haven't done yet count as hard; every case keeps
@@ -190,7 +190,7 @@ function RecognitionGroups({ settings, update }: SectionProps) {
   );
 }
 
-const focusLabel = (f: number) => (f <= 1 ? 'gentle' : f <= 2 ? 'normal' : f <= 3 ? 'strong' : 'very strong');
+const focusLabel = (f: number) => (f <= 1 ? 'Gentle' : f <= 2 ? 'Normal' : f <= 3 ? 'Strong' : 'Very strong');
 
 function AnsweringSection({ settings, update }: SectionProps) {
   const [keys, setKeys] = useState<AufKeys>(settings.aufKeys);
@@ -241,17 +241,16 @@ function AnsweringSection({ settings, update }: SectionProps) {
       </Check>
 
       <div className="field">
-        <label className="field-label" htmlFor="cooldown">
-          Pause after a correct answer: <strong>{(settings.cooldownMs / 1000).toFixed(1)}s</strong>
-        </label>
-        <input
+        <Slider
           id="cooldown"
-          type="range"
+          label="Pause after a correct answer"
           min={0}
           max={3000}
           step={100}
           value={settings.cooldownMs}
-          onChange={(e) => update({ cooldownMs: Number(e.target.value) })}
+          format={(ms) => `${(ms / 1000).toFixed(1)}s`}
+          ends={['0s', '3s']}
+          onChange={(cooldownMs) => update({ cooldownMs })}
         />
       </div>
 
