@@ -37,7 +37,7 @@ export type SettingsSection = 'cases' | 'input' | 'cube' | 'algs' | 'data' | 'fe
 const SECTIONS: [SettingsSection, string][] = [
   ['cases', 'Case selection'],
   ['input', 'Input'],
-  ['cube', 'Cube'],
+  ['cube', 'Appearance'],
   ['algs', 'Your algorithms'],
   ['data', 'Data'],
   ['feedback', 'Feedback'],
@@ -327,7 +327,7 @@ function AppearanceSection({ settings, update }: SectionProps) {
   };
   return (
     <section className="card">
-      <h3>Cube</h3>
+      <h3>Appearance</h3>
       <div className="field">
         <div className="field-label">Cross colour (bottom)</div>
         <div className="swatch-row">
