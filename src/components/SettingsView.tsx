@@ -4,7 +4,7 @@ import { GROUPS, groupPicture, type GroupId } from '../cube/recognition';
 import { MiniStrip } from './RecognitionHelp';
 import { viewOptions } from '../lib/trial';
 import { analyseAlg, splitAlgs } from '../cube/algs';
-import { COLOR_KEYS, COLOR_NAMES, DEFAULT_COLORS, opposite, type ColorKey, type Orientation } from '../cube/colors';
+import { COLOR_KEYS, COLOR_NAMES, DEFAULT_COLORS, opposite, orientation, type ColorKey, type Orientation } from '../cube/colors';
 import { keysFor, validAufKeys, type AufKeys } from '../lib/input';
 import { misclickKeyWorks, VARY_MAX, VARY_MIN, type Settings } from '../lib/settings';
 import type { Attempt } from '../lib/stats';
@@ -140,8 +140,11 @@ function CasesSection({ settings, update }: SectionProps) {
   );
 }
 
+/** The group pictures show the pattern, not a real cube: blue for the first colour, red for the next. */
+const GROUP_PICTURE_ORIENT = orientation('Y', 'B');
+
 function RecognitionGroups({ settings, update }: SectionProps) {
-  const orient = useIconOrientation(settings);
+  const orient = GROUP_PICTURE_ORIENT;
   const on = new Set(settings.groups);
   const ids = GROUPS.map((g) => g.id);
   const allOn = ids.every((id) => on.has(id));
