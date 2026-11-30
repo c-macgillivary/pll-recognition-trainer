@@ -80,8 +80,9 @@ export function TopView({ ll, orient, colors, arrows, className, title }: Props)
           <path d="M0,0 L10,5 L0,10 z" className="arrow-head" />
         </marker>
       </defs>
-      {/* One backing for the top and the side strips, so the strips don't float on their own. */}
-      <rect x={-BACK} y={-BACK} width={3 + 2 * BACK} height={3 + 2 * BACK} rx={0.22} className="cube-body" />
+      {/* One backing for the top and the side strips (a plus shape, so the corners stay clear). */}
+      <rect x={-0.04} y={-BACK} width={3.08} height={3 + 2 * BACK} rx={0.12} strokeWidth={0} className="cube-body" />
+      <rect x={-BACK} y={-0.04} width={3 + 2 * BACK} height={3.08} rx={0.12} strokeWidth={0} className="cube-body" />
       {[0, 1, 2].flatMap((r) =>
         [0, 1, 2].map((c) => (
           <rect

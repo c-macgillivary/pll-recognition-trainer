@@ -205,7 +205,7 @@ export function IsoCube({
           {flaps && (
             <g className="flaps">
               {flapBodies.map((f, i) => (
-                <polygon key={i} points={poly(f)} className="cube-body" strokeWidth={0.12} strokeLinejoin="round" />
+                <polygon key={i} points={poly(f)} className="cube-body flap-frame" strokeWidth={0.12} strokeLinejoin="round" />
               ))}
               {flapStickers.map((s, i) => (
                 <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
