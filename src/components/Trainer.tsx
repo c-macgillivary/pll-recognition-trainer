@@ -787,8 +787,10 @@ function WrongVerdict({
         <span className="verdict-mark">✗</span> {title}
         <span className="verdict-time">{formatMs(outcome.ms)}s</span>
       </div>
-      <div className="verdict-detail muted">
-        You typed {outcome.answer ? describeAnswer(outcome.answer, trial.pre, trial.post) : "don't know"}
+      <div className="verdict-detail">
+        <span>
+          You typed <strong>{outcome.answer ? describeAnswer(outcome.answer, trial.pre, trial.post) : "don't know"}</strong>
+        </span>
         {onMisclick && (
           <button
             className="misclick"

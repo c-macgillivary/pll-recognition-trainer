@@ -491,10 +491,18 @@ main {
   font-variant-numeric: tabular-nums;
 }
 .verdict-detail {
-  font-size: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 1.2rem;
   font-weight: 400;
+  color: var(--text-2);
+  margin-top: 6px;
+}
+.verdict-detail strong {
   color: var(--text);
-  margin-top: 4px;
+  font-weight: 700;
 }
 
 .reveal {
@@ -1715,11 +1723,17 @@ a.button:focus-visible {
 .verdict-detail .misclick {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-left: 10px;
-  padding: 2px 10px;
-  font-size: 0.9em;
-  vertical-align: middle;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 8px;
+}
+.verdict-detail .misclick:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .verdict-detail .misclick kbd {
   font-size: 0.8em;
