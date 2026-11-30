@@ -88,17 +88,20 @@ hard. Answers recorded before views were saved (no `v`) don't count towards any 
 
 ## Storage and sync (`src/lib/storage.ts`, `src/sync/`)
 
-Settings and answers live in `localStorage` (answers capped at 30,000, about 70 bytes each).
-Export files are JSON `{ app, version, settings?, attempts? }`; older versions are migrated
+Settings, answers and notes live in `localStorage` (answers capped at 30,000, about 70 bytes
+each). Export files are JSON `{ app, version, settings?, notes?, attempts? }` (notes go with the
+settings); older versions are migrated
 when read. The one exception is the phone and tablet notice (`src/lib/device.ts`): once it's
 dismissed, that's kept in `sessionStorage`, so the notice comes back only in a new tab.
 
-Google sync stores one Firestore document per user (`users/{uid}`): the settings and
-answers as gzipped JSON plus two timestamps. Each sync runs in a transaction that merges the
+Google sync stores one Firestore document per user (`users/{uid}`): the settings (one copy for
+computers, one for phones and tablets), answers and notes as gzipped JSON plus timestamps. Each sync runs in a transaction that merges the
 browser's copy with the cloud copy (`mergeSnapshots`):
 
 - answers from both sides are combined, duplicates dropped;
 - the most recently changed settings win;
+- notes (`src/lib/notes.ts`) are shared by every device and merged case by case, the newer
+  edit of each note winning (a cleared note keeps its time, so clearing it syncs too);
 - clearing or replacing stats records `resetAt`, and older answers from the other side are
   dropped unless they're in the copy that did it.
 

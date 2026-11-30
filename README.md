@@ -53,6 +53,8 @@ answer with the time you took, or is left out of your stats (Settings → Input)
   sides (bookends, double bars, lone lights…)
 - **Sessions**: set a number of cases and get a summary at the end; `0` is endless
 - **Your algorithms**: enter the algs you use, and the AUF answers match them
+- **Notes**: write your own recognition cue for a case right after missing it; it comes back
+  every time you miss that case (shared across devices with Google sync, and in backups)
 - **Cube picture**: your colour scheme, cross colour(s), cube angle, and an option to move and
   turn the cube for each case, like a real solve (you choose how much)
 - **Stats**: per case and per group, averages and your most common mix-ups

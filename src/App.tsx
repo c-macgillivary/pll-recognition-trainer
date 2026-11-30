@@ -12,14 +12,18 @@ import { currentDevice, isMobile } from './lib/device';
 import {
   dismissMobileNotice,
   loadAttempts,
+  loadNotes,
   loadSettings,
   MAX_ATTEMPTS,
   mobileNoticeDismissed,
   saveAttempts,
+  saveNotes,
   saveSettings,
 } from './lib/storage';
 import type { Settings } from './lib/settings';
 import type { Attempt } from './lib/stats';
+import { mergeNotes, MAX_NOTE_LENGTH, type Notes } from './lib/notes';
+import type { CaseId } from './cube/pll';
 import { useSync } from './sync/useSync';
 
 type Tab = 'train' | 'stats' | 'settings';
@@ -41,6 +45,7 @@ function GitHubMark() {
 export default function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [attempts, setAttempts] = useState<Attempt[]>(loadAttempts);
+  const [notes, setNotes] = useState<Notes>(loadNotes);
   const [sessionId, setSessionId] = useState(() => Date.now());
   const [tab, setTab] = useState<Tab>('train');
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('cases');
@@ -48,9 +53,10 @@ export default function App() {
   const [shortcutHelp, setShortcutHelp] = useState(false);
 
   // Data merged in from the cloud replaces what's here without counting as a local change.
-  const { state: syncState, sync } = useSync(settings, attempts, (s, a) => {
-    setSettings(s);
-    setAttempts(a);
+  const { state: syncState, sync } = useSync({ settings, attempts, notes }, (d) => {
+    setSettings(d.settings);
+    setAttempts(d.attempts);
+    setNotes(d.notes);
   });
 
   const update = useCallback(
@@ -77,6 +83,21 @@ export default function App() {
     },
     [sync],
   );
+  const setNote = useCallback(
+    (id: CaseId, text: string) => {
+      setNotes((n) => ({ ...n, [id]: { text: text.slice(0, MAX_NOTE_LENGTH), at: Date.now() } }));
+      sync.markChanged('notes');
+    },
+    [sync],
+  );
+  /** Notes from an imported file: added to these, the newer edit of each one winning. */
+  const importNotes = useCallback(
+    (imported: Notes) => {
+      setNotes((n) => mergeNotes(n, imported));
+      sync.markChanged('notes');
+    },
+    [sync],
+  );
   /** `reset`: the old stats are gone (cleared / replaced), not just added to. */
   const replaceAttempts = useCallback(
     (a: Attempt[], reset: boolean) => {
@@ -92,6 +113,9 @@ export default function App() {
   useEffect(() => {
     saveAttempts(attempts);
   }, [attempts]);
+  useEffect(() => {
+    saveNotes(notes);
+  }, [notes]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab]);
@@ -175,6 +199,8 @@ export default function App() {
             update={update}
             attempts={attempts}
             addAttempt={addAttempt}
+            notes={notes}
+            setNote={setNote}
             sessionId={sessionId}
             newSession={() => setSessionId(Date.now())}
             active={tab === 'train' && !mobileNotice && !shortcutHelp}
@@ -188,6 +214,8 @@ export default function App() {
             replaceSettings={replaceSettings}
             attempts={attempts}
             replaceAttempts={replaceAttempts}
+            notes={notes}
+            importNotes={importNotes}
             syncState={syncState}
             sync={sync}
             section={settingsSection}

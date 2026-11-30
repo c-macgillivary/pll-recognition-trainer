@@ -13,6 +13,7 @@ import { NumberField } from './NumberField';
 import { RecognitionHelp } from './RecognitionHelp';
 import { AnswerPad } from './AnswerPad';
 import { PLATFORM } from '../lib/device';
+import { MAX_NOTE_LENGTH, noteText, type Notes } from '../lib/notes';
 
 type Phase = 'idle' | 'running' | 'correct' | 'wrong' | 'paused' | 'summary';
 
@@ -28,6 +29,9 @@ interface Props {
   update: (patch: Partial<Settings>) => void;
   attempts: Attempt[];
   addAttempt: (a: Attempt) => void;
+  /** Your recognition notes, shown (and editable) after a miss on that case. */
+  notes: Notes;
+  setNote: (id: CaseId, text: string) => void;
   sessionId: number;
   newSession: () => void;
   active: boolean;
@@ -687,6 +691,8 @@ export function Trainer(props: Props) {
                 shake={st.shake}
                 caseWrong={!st.outcome.judgement.caseOk}
                 answer={st.outcome.answer}
+                note={noteText(props.notes, t.caseId)}
+                setNote={(text) => props.setNote(t.caseId, text)}
                 // An AUF that was given wrong: its correct value is shown in green.
                 preWrong={!!st.outcome.answer && !st.outcome.judgement.preOk}
                 postWrong={!!st.outcome.answer && !st.outcome.judgement.postOk}
@@ -880,6 +886,8 @@ function Reveal({
   shake,
   caseWrong,
   answer,
+  note,
+  setNote,
   preWrong,
   postWrong,
 }: {
@@ -891,6 +899,8 @@ function Reveal({
   caseWrong: boolean;
   /** What was answered: a valid pre-AUF picks the solution shown. */
   answer: Answer | null;
+  note: string;
+  setNote: (text: string) => void;
   /** The pre-AUF / AUF after was answered wrong: its correct value is shown in green. */
   preWrong: boolean;
   postWrong: boolean;
@@ -935,6 +945,7 @@ function Reveal({
           ))}
         </ul>
       </div>
+      <NoteBox caseId={trial.caseId} text={note} onChange={setNote} />
       {caseWrong && (
         <RecognitionHelp
           view={trial.pattern}
@@ -972,6 +983,44 @@ function Reveal({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Your note for the case, editable in place and saved as you type. The trainer ignores keys while
+ * it's focused; Esc leaves it so Space goes on again.
+ */
+function NoteBox({ caseId, text, onChange }: { caseId: CaseId; text: string; onChange: (text: string) => void }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  // Grow with the text instead of scrolling inside the box.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [text]);
+  return (
+    <label className="note-box">
+      <span className="note-label">
+        Your note for {caseId}
+        <span className="muted small">{text.trim() ? 'shown whenever you miss it' : 'saved as you type'}</span>
+      </span>
+      <textarea
+        ref={box}
+        value={text}
+        rows={2}
+        maxLength={MAX_NOTE_LENGTH}
+        spellCheck
+        placeholder={`What gives ${caseId} away? Write your own recognition cue; it comes back every time you miss this case.`}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    </label>
   );
 }
 

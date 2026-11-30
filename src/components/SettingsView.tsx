@@ -12,6 +12,7 @@ import { TopView } from './TopView';
 import { useIconOrientation } from './StatsView';
 import { KeyHelp } from './Trainer';
 import { DataSection } from './DataSection';
+import type { Notes } from '../lib/notes';
 import { SyncSection } from './SyncSection';
 import type { SyncController, SyncState } from '../sync/controller';
 import { NumberField } from './NumberField';
@@ -26,6 +27,8 @@ interface Props {
   replaceSettings: (s: Settings) => void;
   attempts: Attempt[];
   replaceAttempts: (a: Attempt[], reset: boolean) => void;
+  notes: Notes;
+  importNotes: (n: Notes) => void;
   syncState: SyncState;
   sync: SyncController;
   section: SettingsSection;
@@ -44,7 +47,19 @@ const SECTIONS: [SettingsSection, string][] = [
 ];
 
 /** One section at a time, picked from the menu (a sidebar, or a row on narrow screens). */
-export function SettingsView({ settings, update, replaceSettings, attempts, replaceAttempts, syncState, sync, section, onSection }: Props) {
+export function SettingsView({
+  settings,
+  update,
+  replaceSettings,
+  attempts,
+  replaceAttempts,
+  notes,
+  importNotes,
+  syncState,
+  sync,
+  section,
+  onSection,
+}: Props) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [section]);
@@ -70,7 +85,14 @@ export function SettingsView({ settings, update, replaceSettings, attempts, repl
         {section === 'cube' && <AppearanceSection settings={settings} update={update} />}
         {section === 'algs' && <AlgsSection settings={settings} update={update} />}
         {section === 'data' && (
-          <DataSection settings={settings} attempts={attempts} replaceSettings={replaceSettings} replaceAttempts={replaceAttempts}>
+          <DataSection
+            settings={settings}
+            attempts={attempts}
+            notes={notes}
+            replaceSettings={replaceSettings}
+            replaceAttempts={replaceAttempts}
+            importNotes={importNotes}
+          >
             <SyncSection state={syncState} sync={sync} />
           </DataSection>
         )}

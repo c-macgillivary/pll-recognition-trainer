@@ -1,11 +1,14 @@
 import type { Settings } from '../lib/settings';
 import type { Attempt } from '../lib/stats';
 import { mergeAttempts } from '../lib/storage';
+import { mergeNotes, sameNotes, type Notes } from '../lib/notes';
 
 /** Everything that syncs, with the timestamps needed to merge two copies. */
 export interface Snapshot {
   settings: Settings;
   attempts: Attempt[];
+  /** Shared by every device; merged note by note (see mergeNotes). */
+  notes: Notes;
   /** When the settings were last changed (ms since epoch). The newer settings win. */
   settingsAt: number;
   /**
@@ -33,6 +36,7 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot | null): Snapsh
     settings: local.settingsAt > remote.settingsAt ? local.settings : remote.settings,
     settingsAt: Math.max(local.settingsAt, remote.settingsAt),
     attempts,
+    notes: mergeNotes(local.notes, remote.notes),
     resetAt: Math.max(local.resetAt, remote.resetAt),
   };
 }
@@ -56,4 +60,4 @@ function stable(v: unknown): string {
 export const sameSettings = (a: Settings, b: Settings) => a === b || stable(a) === stable(b);
 
 export const sameSnapshot = (a: Snapshot, b: Snapshot) =>
-  a.settingsAt === b.settingsAt && a.resetAt === b.resetAt && sameSettings(a.settings, b.settings) && sameAttempts(a.attempts, b.attempts);
+  a.settingsAt === b.settingsAt && a.resetAt === b.resetAt && sameSettings(a.settings, b.settings) && sameAttempts(a.attempts, b.attempts) && sameNotes(a.notes, b.notes);

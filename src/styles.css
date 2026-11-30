@@ -1783,3 +1783,47 @@ a.button:focus-visible {
 .verdict-detail .misclick kbd {
   font-size: 0.8em;
 }
+
+/* Your note for a case, after a miss. */
+.note-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.note-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--text-2);
+}
+.note-box textarea {
+  width: 100%;
+  min-height: 64px;
+  resize: none;
+  overflow: hidden;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
+}
+.note-box textarea::placeholder {
+  color: var(--muted);
+}
+.note-box textarea:hover {
+  border-color: var(--muted);
+}
+.note-box textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}

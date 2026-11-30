@@ -1,5 +1,6 @@
 import type { Settings } from '../lib/settings';
 import type { Attempt } from '../lib/stats';
+import { sameNotes, type Notes } from '../lib/notes';
 import { loadSyncMeta, saveSyncMeta, type SyncMeta } from '../lib/storage';
 import { syncConfigured } from './config';
 import { mergeSnapshots, sameAttempts, sameSettings, sameSnapshot, type Snapshot } from './merge';
@@ -16,8 +17,15 @@ export type SyncState =
   | { kind: 'synced'; user: CloudUser; at: number }
   | { kind: 'error'; user: CloudUser; message: string; at: number | null };
 
-/** settings: settings changed. stats: answers added. reset: stats cleared or replaced. */
-export type ChangeKind = 'settings' | 'stats' | 'reset';
+/** settings: settings changed. stats: answers added. reset: stats cleared or replaced. notes: a note edited. */
+export type ChangeKind = 'settings' | 'stats' | 'reset' | 'notes';
+
+/** Everything that syncs, as the app holds it. */
+export interface LocalData {
+  settings: Settings;
+  attempts: Attempt[];
+  notes: Notes;
+}
 
 /**
  * Keeps this browser in sync with the user's cloud copy: syncs on sign-in, a few seconds
@@ -39,8 +47,8 @@ export class SyncController {
   private generation = 0;
 
   constructor(
-    private local: () => { settings: Settings; attempts: Attempt[] },
-    private apply: (settings: Settings, attempts: Attempt[]) => void,
+    private local: () => LocalData,
+    private apply: (data: LocalData) => void,
     private onState: (s: SyncState) => void,
   ) {}
 
@@ -97,7 +105,7 @@ export class SyncController {
   markChanged(kind: ChangeKind) {
     if (kind === 'settings') this.meta.settingsAt = Date.now();
     if (kind === 'reset') this.meta.resetAt = Date.now();
-    if (kind !== 'stats') saveSyncMeta(this.meta);
+    if (kind === 'settings' || kind === 'reset') saveSyncMeta(this.meta);
     this.dirty = true;
     if (this.user) this.schedule(kind === 'stats' ? 4000 : 1500);
   }
@@ -108,8 +116,8 @@ export class SyncController {
   }
 
   private snapshot(): Snapshot {
-    const { settings, attempts } = this.local();
-    return { settings, attempts, ...this.meta };
+    const { settings, attempts, notes } = this.local();
+    return { settings, attempts, notes, ...this.meta };
   }
 
   async syncNow() {
@@ -131,8 +139,8 @@ export class SyncController {
       this.meta = { settingsAt: final.settingsAt, resetAt: final.resetAt };
       saveSyncMeta(this.meta);
       const cur = this.local();
-      if (!sameSettings(cur.settings, final.settings) || !sameAttempts(cur.attempts, final.attempts)) {
-        this.apply(final.settings, final.attempts);
+      if (!sameSettings(cur.settings, final.settings) || !sameAttempts(cur.attempts, final.attempts) || !sameNotes(cur.notes, final.notes)) {
+        this.apply({ settings: final.settings, attempts: final.attempts, notes: final.notes });
       }
       if (!sameSnapshot(final, merged)) this.dirty = true;
       this.lastAt = Date.now();

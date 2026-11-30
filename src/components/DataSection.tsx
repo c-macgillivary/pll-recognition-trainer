@@ -2,11 +2,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_SETTINGS, type Settings } from '../lib/settings';
 import { backupFileName, makeBackup, mergeAttempts, parseBackup, type ImportFile } from '../lib/storage';
 import type { Attempt } from '../lib/stats';
+import { noteCount, type Notes } from '../lib/notes';
 
 interface Props {
   settings: Settings;
   attempts: Attempt[];
+  notes: Notes;
   replaceSettings: (s: Settings) => void;
+  /** Notes from a file are added, the newer edit of each one winning. */
+  importNotes: (n: Notes) => void;
   /** `reset`: the old stats are gone (cleared / replaced), not just added to. */
   replaceAttempts: (a: Attempt[], reset: boolean) => void;
   /** Shown after the intro: the Google sync controls. */
@@ -25,7 +29,7 @@ function download(text: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function DataSection({ settings, attempts, replaceSettings, replaceAttempts, children }: Props) {
+export function DataSection({ settings, attempts, notes, replaceSettings, replaceAttempts, importNotes, children }: Props) {
   const [withSettings, setWithSettings] = useState(true);
   const [withStats, setWithStats] = useState(true);
   const [pending, setPending] = useState<ImportFile | null>(null);
@@ -33,7 +37,11 @@ export function DataSection({ settings, attempts, replaceSettings, replaceAttemp
   const fileRef = useRef<HTMLInputElement>(null);
 
   const exportFile = () => {
-    const b = makeBackup({ settings: withSettings ? settings : undefined, attempts: withStats ? attempts : undefined });
+    const b = makeBackup({
+      settings: withSettings ? settings : undefined,
+      notes: withSettings ? notes : undefined,
+      attempts: withStats ? attempts : undefined,
+    });
     download(JSON.stringify(b), backupFileName(b));
     setMessage(`Saved ${backupFileName(b)}.`);
   };
@@ -62,7 +70,10 @@ export function DataSection({ settings, attempts, replaceSettings, replaceAttemp
         <div className="field-label">Export</div>
         <label className="check">
           <input type="checkbox" checked={withSettings} onChange={(e) => setWithSettings(e.target.checked)} />
-          <span>Settings: cases, keys, colours, AUF options and your algorithms</span>
+          <span>
+            Settings: cases, keys, colours, AUF options, your algorithms
+            {noteCount(notes) ? ` and ${noteCount(notes) === 1 ? '1 note' : `${noteCount(notes)} notes`}` : ''}
+          </span>
         </label>
         <label className="check">
           <input type="checkbox" checked={withStats} onChange={(e) => setWithStats(e.target.checked)} />
@@ -130,6 +141,10 @@ export function DataSection({ settings, attempts, replaceSettings, replaceAttemp
               replaceSettings(pending.settings);
               done.push('settings replaced');
             }
+            if (pending.notes && noteCount(pending.notes)) {
+              importNotes(pending.notes);
+              done.push('notes added');
+            }
             if (pending.attempts) {
               if (mode === 'add') {
                 const { attempts: merged, added } = mergeAttempts(attempts, pending.attempts);
@@ -182,6 +197,12 @@ function ImportDialog({
           {file.settings && (
             <li>
               <strong>Settings</strong> will replace yours: cases, keys, colours, AUF options and algorithms.
+            </li>
+          )}
+          {file.notes && noteCount(file.notes) > 0 && (
+            <li>
+              <strong>Notes</strong>: {plural(noteCount(file.notes), 'note')}, added to yours (where both have a note for a
+              case, the newer one is kept).
             </li>
           )}
           {stats && (

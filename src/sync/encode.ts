@@ -1,5 +1,6 @@
 import { sanitizeSettings } from '../lib/settings';
 import { isAttempt, migrateAttempt } from '../lib/stats';
+import { sanitizeNotes } from '../lib/notes';
 import type { Platform } from '../lib/device';
 import type { Snapshot } from './merge';
 
@@ -16,7 +17,7 @@ export interface StoredSnapshot {
   settingsAt: number;
   mobileSettingsAt?: number;
   resetAt: number;
-  /** gzip of JSON { settings, mobileSettings, attempts } */
+  /** gzip of JSON { settings, mobileSettings, attempts, notes } */
   gz?: Uint8Array;
   /** Plain JSON, used only where the browser can't gzip. */
   json?: string;
@@ -52,7 +53,7 @@ export async function encodeSnapshot(s: Snapshot, platform: Platform = 'desktop'
   const mobile = platform === 'mobile' ? mine : other;
   let attempts = s.attempts;
   for (;;) {
-    const json = JSON.stringify({ settings: desktop?.settings, mobileSettings: mobile?.settings, attempts });
+    const json = JSON.stringify({ settings: desktop?.settings, mobileSettings: mobile?.settings, attempts, notes: s.notes });
     const base = {
       v: 1 as const,
       settingsAt: desktop?.settingsAt ?? 0,
@@ -69,7 +70,7 @@ export async function encodeSnapshot(s: Snapshot, platform: Platform = 'desktop'
 
 export async function decodeSnapshot(stored: StoredSnapshot, platform: Platform = 'desktop'): Promise<CloudCopy> {
   const text = stored.gz ? await gunzip(stored.gz) : (stored.json ?? '{}');
-  const data = JSON.parse(text) as { settings?: unknown; mobileSettings?: unknown; attempts?: unknown };
+  const data = JSON.parse(text) as { settings?: unknown; mobileSettings?: unknown; attempts?: unknown; notes?: unknown };
   const time = (v: unknown) => (typeof v === 'number' ? v : 0);
   const desktop = data.settings !== undefined ? { settings: data.settings, settingsAt: time(stored.settingsAt) } : null;
   const mobile = data.mobileSettings !== undefined ? { settings: data.mobileSettings, settingsAt: time(stored.mobileSettingsAt) } : null;
@@ -80,6 +81,7 @@ export async function decodeSnapshot(stored: StoredSnapshot, platform: Platform 
       settings: sanitizeSettings(mine?.settings, platform),
       settingsAt: mine?.settingsAt ?? 0,
       attempts: Array.isArray(data.attempts) ? data.attempts.map(migrateAttempt).filter(isAttempt) : [],
+      notes: sanitizeNotes(data.notes),
       resetAt: time(stored.resetAt),
     },
     other,

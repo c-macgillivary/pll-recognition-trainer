@@ -1,21 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Settings } from '../lib/settings';
-import type { Attempt } from '../lib/stats';
-import { SyncController, type SyncState } from './controller';
+import { SyncController, type LocalData, type SyncState } from './controller';
 
-/** Wire Google sync to the app's settings and stats. `apply` receives data merged from the cloud. */
-export function useSync(
-  settings: Settings,
-  attempts: Attempt[],
-  apply: (settings: Settings, attempts: Attempt[]) => void,
-): { state: SyncState; sync: SyncController } {
-  const latest = useRef({ settings, attempts, apply });
-  latest.current = { settings, attempts, apply };
+/** Wire Google sync to the app's settings, stats and notes. `apply` receives data merged from the cloud. */
+export function useSync(data: LocalData, apply: (data: LocalData) => void): { state: SyncState; sync: SyncController } {
+  const latest = useRef({ data, apply });
+  latest.current = { data, apply };
   const controller = useRef<SyncController | null>(null);
   const [state, setState] = useState<SyncState>(() => {
     controller.current ??= new SyncController(
-      () => latest.current,
-      (s, a) => latest.current.apply(s, a),
+      () => latest.current.data,
+      (d) => latest.current.apply(d),
       (s) => setState(s),
     );
     return controller.current.state;

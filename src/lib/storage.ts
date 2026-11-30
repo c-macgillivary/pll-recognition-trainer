@@ -5,10 +5,12 @@
  */
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './settings';
 import { isAttempt, migrateAttempt, type Attempt } from './stats';
+import { sanitizeNotes, type Notes } from './notes';
 
 const SETTINGS_KEY = 'pll-trainer.settings.v1';
 const ATTEMPTS_KEY = 'pll-trainer.attempts.v1';
 const SYNC_KEY = 'pll-trainer.sync.v1';
+const NOTES_KEY = 'pll-trainer.notes.v1';
 
 /** Keep localStorage comfortably under browser limits (~70 bytes per attempt). */
 export const MAX_ATTEMPTS = 30000;
@@ -44,6 +46,9 @@ export function loadAttempts(): Attempt[] {
 }
 
 export const saveAttempts = (a: Attempt[]) => write(ATTEMPTS_KEY, a.slice(-MAX_ATTEMPTS));
+
+export const loadNotes = (): Notes => sanitizeNotes(read(NOTES_KEY));
+export const saveNotes = (n: Notes) => write(NOTES_KEY, n);
 
 /** Timestamps Google sync uses to merge this browser's copy with the cloud copy. */
 export interface SyncMeta {
@@ -92,9 +97,11 @@ export interface Backup {
   exportedAt: string;
   settings?: Settings;
   attempts?: Attempt[];
+  /** Saved with the settings. */
+  notes?: Notes;
 }
 
-export function makeBackup(parts: { settings?: Settings; attempts?: Attempt[] }): Backup {
+export function makeBackup(parts: { settings?: Settings; attempts?: Attempt[]; notes?: Notes }): Backup {
   return { app: 'pll-trainer', version: 2, exportedAt: new Date().toISOString(), ...parts };
 }
 
@@ -107,6 +114,7 @@ export function backupFileName(b: Backup): string {
 export interface ImportFile {
   settings: Settings | null;
   attempts: Attempt[] | null;
+  notes: Notes | null;
   exportedAt: string | null;
 }
 
@@ -123,8 +131,9 @@ export function parseBackup(text: string): ImportFile {
   if (!isObj(data) || data.app !== 'pll-trainer') throw new Error("That file isn't a PLL trainer export.");
   const settings = isObj(data.settings) ? sanitizeSettings(data.settings) : null;
   const attempts = Array.isArray(data.attempts) ? data.attempts.map(migrateAttempt).filter(isAttempt) : null;
+  const notes = isObj(data.notes) ? sanitizeNotes(data.notes) : null;
   if (!settings && !attempts) throw new Error('That export has nothing in it.');
-  return { settings, attempts, exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : null };
+  return { settings, attempts, notes, exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : null };
 }
 
 const attemptKey = (a: Attempt) => `${a.t}|${a.c}|${a.ms}`;

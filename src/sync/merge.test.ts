@@ -8,6 +8,7 @@ const att = (t: number, c: Attempt['c'] = 'T'): Attempt => ({ t, s: 1, c, ms: 10
 const snap = (attempts: Attempt[], extra: Partial<Snapshot> = {}): Snapshot => ({
   settings: DEFAULT_SETTINGS,
   attempts,
+  notes: {},
   settingsAt: 0,
   resetAt: 0,
   ...extra,
