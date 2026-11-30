@@ -16,6 +16,9 @@
   --good-soft: rgba(60, 207, 134, 0.14);
   --bad-soft: rgba(255, 97, 112, 0.14);
   --cube-body: #0a0b0e;
+  /* The cube picture's outer outline (cube units) and the darkness of its shadow. */
+  --cube-outline: 0.14;
+  --cube-shadow: 0.35;
   --series-1: #3987e5;
   --grid: #2a2f3a;
   --arrow: #101216;
@@ -44,6 +47,8 @@
     --good-soft: rgba(19, 145, 90, 0.1);
     --bad-soft: rgba(214, 52, 71, 0.1);
     --cube-body: #16181d;
+  --cube-outline: 0.07;
+  --cube-shadow: 0.13;
     --series-1: #2a78d6;
     --grid: #e3e6ec;
     --arrow: #16181d;
@@ -69,6 +74,8 @@
   --good-soft: rgba(19, 145, 90, 0.1);
   --bad-soft: rgba(214, 52, 71, 0.1);
   --cube-body: #16181d;
+  --cube-outline: 0.07;
+  --cube-shadow: 0.13;
   --series-1: #2a78d6;
   --grid: #e3e6ec;
   --arrow: #16181d;
@@ -314,17 +321,28 @@ main {
   width: var(--cube-w);
   height: auto;
   display: block;
-  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.35));
-  transition: filter 0.2s;
+  /* The shadow and glow are drawn inside the picture and reach past its edges. */
+  overflow: visible;
 }
 .cube-main.dim {
   opacity: 0.4;
 }
-.phase-correct .cube-main {
-  filter: drop-shadow(0 0 22px var(--good-soft)) drop-shadow(0 14px 22px rgba(0, 0, 0, 0.35));
+.cube-shadow {
+  flood-color: #000;
+  flood-opacity: var(--cube-shadow);
 }
-.phase-wrong .cube-main {
-  filter: drop-shadow(0 0 22px var(--bad-soft)) drop-shadow(0 14px 22px rgba(0, 0, 0, 0.35));
+.cube-glow {
+  flood-color: transparent;
+  transition: flood-color 0.2s;
+}
+.phase-correct .cube-glow {
+  flood-color: var(--good-soft);
+}
+.phase-wrong .cube-glow {
+  flood-color: var(--bad-soft);
+}
+.cube-frame {
+  stroke-width: var(--cube-outline);
 }
 .cube-body {
   fill: var(--cube-body);

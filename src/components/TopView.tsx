@@ -18,6 +18,8 @@ const GAP = 0.1;
 const STRIP = 0.4;
 const PAD = 0.1;
 const OUT = GAP + STRIP + PAD;
+/** How far the backing reaches past the top face: just around the side strips. */
+const BACK = GAP + STRIP + 0.06;
 
 const CORNER_POS: [number, number][] = [
   [0.5, 2.5], // UFL
@@ -78,7 +80,8 @@ export function TopView({ ll, orient, colors, arrows, className, title }: Props)
           <path d="M0,0 L10,5 L0,10 z" className="arrow-head" />
         </marker>
       </defs>
-      <rect x={-0.04} y={-0.04} width={3.08} height={3.08} rx={0.12} className="cube-body" />
+      {/* One backing for the top and the side strips, so the strips don't float on their own. */}
+      <rect x={-BACK} y={-BACK} width={3 + 2 * BACK} height={3 + 2 * BACK} rx={0.22} className="cube-body" />
       {[0, 1, 2].flatMap((r) =>
         [0, 1, 2].map((c) => (
           <rect

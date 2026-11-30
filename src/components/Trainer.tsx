@@ -584,6 +584,7 @@ export function Trainer(props: Props) {
                 : null
             }
             reserveFlaps
+            shadow
             className={`cube-main ${shown ? '' : 'dim'}`}
             title={shown ? 'PLL case' : 'Cube'}
           />

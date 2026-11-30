@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 import type { ColorKey } from '../cube/colors';
 
 export interface FaceSpec {
@@ -32,6 +32,11 @@ interface Props {
   flaps?: { left: FaceSpec['top']; right: FaceSpec['top'] } | null;
   /** Leave room for the flaps even when they aren't shown, so the cube doesn't move. */
   reserveFlaps?: boolean;
+  /**
+   * Drop shadow and (in CSS) a coloured glow under the cube. Drawn inside the picture so the
+   * labels under it stay crisp.
+   */
+  shadow?: boolean;
   className?: string;
   style?: CSSProperties;
   title?: string;
@@ -106,10 +111,12 @@ export function IsoCube({
   frontLabel,
   flaps,
   reserveFlaps,
+  shadow,
   className,
   style,
   title,
 }: Props) {
+  const uid = `cube${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const P = projector(yaw, pitch);
   const stickers: { pts: string; fill: string }[] = [];
   const add = (cell: (s: number, t: number) => P2, fill: string) => {
@@ -183,22 +190,36 @@ export function IsoCube({
       aria-label={title ?? 'Cube'}
     >
       {title && <title>{title}</title>}
-      {flaps && (
-        <g className="flaps">
-          {flapBodies.map((f, i) => (
-            <polygon key={i} points={poly(f)} className="cube-body" strokeWidth={0.12} strokeLinejoin="round" />
+      {shadow && (
+        <defs>
+          <filter id={`${uid}-glow`} x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow className="cube-glow" dx={0} dy={0} stdDeviation={0.16} />
+          </filter>
+          <filter id={`${uid}-shadow`} x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow className="cube-shadow" dx={0} dy={0.16} stdDeviation={0.13} />
+          </filter>
+        </defs>
+      )}
+      <g filter={shadow ? `url(#${uid}-glow)` : undefined}>
+        <g filter={shadow ? `url(#${uid}-shadow)` : undefined}>
+          {flaps && (
+            <g className="flaps">
+              {flapBodies.map((f, i) => (
+                <polygon key={i} points={poly(f)} className="cube-body" strokeWidth={0.12} strokeLinejoin="round" />
+              ))}
+              {flapStickers.map((s, i) => (
+                <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
+              ))}
+            </g>
+          )}
+          {faces.map((f, i) => (
+            <polygon key={i} points={poly(f)} className="cube-body cube-frame" strokeWidth={0.14} strokeLinejoin="round" />
           ))}
-          {flapStickers.map((s, i) => (
+          {stickers.map((s, i) => (
             <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
           ))}
         </g>
-      )}
-      {faces.map((f, i) => (
-        <polygon key={i} points={poly(f)} className="cube-body" strokeWidth={0.14} strokeLinejoin="round" />
-      ))}
-      {stickers.map((s, i) => (
-        <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
-      ))}
+      </g>
       {labels && (
         <g fontSize={0.3} textAnchor="middle">
           {labels.map((text, i) => (
