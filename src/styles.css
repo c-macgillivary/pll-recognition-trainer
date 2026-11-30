@@ -12,6 +12,8 @@
   --pre: #c08bff;
   --pre-soft: rgba(192, 139, 255, 0.16);
   --good: #3ccf86;
+  /* The right AUF, shown where one was answered wrong; the wrong parts use --bad. */
+  --correction: #3ccf86;
   --bad: #ff6170;
   --good-soft: rgba(60, 207, 134, 0.14);
   --bad-soft: rgba(255, 97, 112, 0.14);
@@ -44,6 +46,7 @@
     --pre: #7c3aed;
     --pre-soft: rgba(124, 58, 237, 0.1);
     --good: #13915a;
+  --correction: #16a34a;
     --bad: #d63447;
     --good-soft: rgba(19, 145, 90, 0.1);
     --bad-soft: rgba(214, 52, 71, 0.1);
@@ -72,6 +75,7 @@
   --pre: #7c3aed;
   --pre-soft: rgba(124, 58, 237, 0.1);
   --good: #13915a;
+  --correction: #16a34a;
   --bad: #d63447;
   --good-soft: rgba(19, 145, 90, 0.1);
   --bad-soft: rgba(214, 52, 71, 0.1);
@@ -527,6 +531,13 @@ main {
 .verdict-detail strong {
   color: var(--text);
   font-weight: 700;
+}
+/* With AUFs on: the wrong parts of the answer, and the right AUF for each one that was wrong. */
+.verdict-detail .wrong-part {
+  color: var(--bad);
+}
+.reveal-aufs .right-part {
+  color: var(--correction);
 }
 
 .reveal {

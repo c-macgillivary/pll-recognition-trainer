@@ -680,7 +680,16 @@ export function Trainer(props: Props) {
                 verb={settings.answerButtons ? 'pressed' : 'typed'}
                 showKey={!touchOnly && misclickKeyWorks(settings)}
               />
-              <Reveal trial={t} settings={settings} retype={st.retype} shake={st.shake} caseWrong={!st.outcome.judgement.caseOk} />
+              <Reveal
+                trial={t}
+                settings={settings}
+                retype={st.retype}
+                shake={st.shake}
+                caseWrong={!st.outcome.judgement.caseOk}
+                // An AUF that was given wrong: its correct value is shown in green.
+                preWrong={!!st.outcome.answer && !st.outcome.judgement.preOk}
+                postWrong={!!st.outcome.answer && !st.outcome.judgement.postOk}
+              />
             </>
           )}
         </div>
@@ -769,6 +778,36 @@ function InputDisplay({ text, settings, shake }: { text: string; settings: Setti
   );
 }
 
+/**
+ * The answer given with AUFs on, as "none - Ga - U'", with only the wrong parts in red: a wrong
+ * AUF, or the part of the case name that's wrong (just the "a" of Ga when it was Gc).
+ */
+function AnswerParts({ trial, answer, judgement }: { trial: Trial; answer: Answer; judgement: Judgement }) {
+  const bad = (text: string) => <span className="wrong-part">{text}</span>;
+  const auf = (value: number, ok: boolean) => (ok ? AUF_LABEL[value] : bad(AUF_LABEL[value]));
+  const typed = answer.caseId ?? answer.family;
+  let caseText: ReactNode = typed;
+  if (!judgement.caseOk) {
+    // Right letter, wrong case (Ga for Gc): only the part after the letter is wrong.
+    const sameLetter = !trial.letter && answer.family === trial.caseId[0] && typed.length > answer.family.length;
+    caseText = sameLetter ? (
+      <>
+        {answer.family}
+        {bad(typed.slice(answer.family.length))}
+      </>
+    ) : (
+      bad(typed)
+    );
+  }
+  return (
+    <>
+      {trial.pre && <>{auf(answer.pre, judgement.preOk)} - </>}
+      {caseText}
+      {trial.post && <> - {auf(answer.post, judgement.postOk)}</>}
+    </>
+  );
+}
+
 function WrongVerdict({
   trial,
   outcome,
@@ -794,7 +833,17 @@ function WrongVerdict({
       </div>
       <div className="verdict-detail">
         <span>
-          You {verb} <strong>{outcome.answer ? describeAnswer(outcome.answer, trial.pre, trial.post) : "don't know"}</strong>
+          You {verb}
+          {outcome.answer && (trial.pre || trial.post) ? ': ' : ' '}
+          <strong>
+            {!outcome.answer ? (
+              "don't know"
+            ) : trial.pre || trial.post ? (
+              <AnswerParts trial={trial} answer={outcome.answer} judgement={outcome.judgement} />
+            ) : (
+              describeAnswer(outcome.answer, trial.pre, trial.post)
+            )}
+          </strong>
         </span>
         {onMisclick && (
           <button
@@ -817,6 +866,8 @@ function Reveal({
   retype,
   shake,
   caseWrong,
+  preWrong,
+  postWrong,
 }: {
   trial: Trial;
   settings: Settings;
@@ -824,6 +875,9 @@ function Reveal({
   shake: number;
   /** Recognition rules only help when the case itself was missed, not just the AUF. */
   caseWrong: boolean;
+  /** The pre-AUF / AUF after was answered wrong: its correct value is shown in green. */
+  preWrong: boolean;
+  postWrong: boolean;
 }) {
   const rep = representative(trial.expected);
   const anyAuf = trial.pre || trial.post;
@@ -843,12 +897,12 @@ function Reveal({
           <div className="reveal-aufs">
             {trial.pre && (
               <span>
-                before: <strong>{trial.post ? AUF_LABEL[rep.pre] : describeAufs(trial.expected.pre)}</strong>
+                before: <strong className={preWrong ? 'right-part' : undefined}>{trial.post ? AUF_LABEL[rep.pre] : describeAufs(trial.expected.pre)}</strong>
               </span>
             )}
             {trial.post && (
               <span>
-                after: <strong>{trial.pre ? AUF_LABEL[rep.post] : describeAufs(trial.expected.post)}</strong>
+                after: <strong className={postWrong ? 'right-part' : undefined}>{trial.pre ? AUF_LABEL[rep.post] : describeAufs(trial.expected.post)}</strong>
               </span>
             )}
           </div>
