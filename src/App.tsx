@@ -146,17 +146,6 @@ export default function App() {
             <img src={logoUrl} alt="" width={40} height={40} />
             <span>PLL Recognition Trainer</span>
           </button>
-          <a
-            className="oss-tag"
-            href={REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open source on GitHub"
-            title="View the source code on GitHub"
-          >
-            <GitHubMark />
-            <span>Open source</span>
-          </a>
         </div>
         <div className="header-right">
           {badge && (
@@ -192,20 +181,6 @@ export default function App() {
           />
         </div>
         {tab === 'stats' && <StatsView attempts={attempts} settings={settings} sessionId={sessionId} />}
-        {tab !== 'settings' && (
-          <p className="feedback-link">
-            <button
-              className="link"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                setSettingsSection('feedback');
-                setTab('settings');
-              }}
-            >
-              Have feedback or found a bug?
-            </button>
-          </p>
-        )}
         {tab === 'settings' && (
           <SettingsView
             settings={settings}
@@ -219,6 +194,29 @@ export default function App() {
             onSection={setSettingsSection}
           />
         )}
+        <footer className="app-footer">
+          <button
+            className="link"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setSettingsSection('feedback');
+              setTab('settings');
+            }}
+          >
+            Have feedback or found a bug?
+          </button>
+          <a
+            className="oss-tag"
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open source on GitHub"
+            title="View the source code on GitHub"
+          >
+            <GitHubMark />
+            <span>Open source</span>
+          </a>
+        </footer>
       </main>
       {shortcutHelp && <ShortcutHelp settings={settings} onClose={closeShortcutHelp} />}
       {mobileNotice && (
