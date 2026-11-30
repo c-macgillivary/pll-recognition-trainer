@@ -506,6 +506,13 @@ main {
 .verdict.good {
   color: var(--good);
 }
+.verdict.unknown {
+  color: var(--text);
+}
+/* After "don't know": no red glow, nothing was answered wrong. */
+.play.unknown .cube-glow {
+  flood-color: transparent;
+}
 .verdict.bad {
   color: var(--bad);
 }
@@ -1792,20 +1799,15 @@ a.button:focus-visible {
   margin-top: 14px;
 }
 .note-label {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
   font-size: 0.85rem;
   font-weight: 650;
   color: var(--text-2);
 }
 .note-box textarea {
   width: 100%;
-  min-height: 64px;
   resize: none;
   overflow: hidden;
-  padding: 10px 12px;
+  padding: 7px 12px;
   font: inherit;
   font-size: 0.95rem;
   line-height: 1.45;
@@ -1826,4 +1828,13 @@ a.button:focus-visible {
   border-color: var(--accent);
   background: var(--surface);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.alg-note {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.alg-row .note-box {
+  margin-top: 10px;
 }

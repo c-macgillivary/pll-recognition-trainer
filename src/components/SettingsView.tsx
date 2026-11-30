@@ -12,7 +12,8 @@ import { TopView } from './TopView';
 import { useIconOrientation } from './StatsView';
 import { KeyHelp } from './Trainer';
 import { DataSection } from './DataSection';
-import type { Notes } from '../lib/notes';
+import { noteText, type Notes } from '../lib/notes';
+import { NoteBox } from './NoteBox';
 import { SyncSection } from './SyncSection';
 import type { SyncController, SyncState } from '../sync/controller';
 import { NumberField } from './NumberField';
@@ -28,6 +29,7 @@ interface Props {
   attempts: Attempt[];
   replaceAttempts: (a: Attempt[], reset: boolean) => void;
   notes: Notes;
+  setNote: (id: CaseId, text: string) => void;
   importNotes: (n: Notes) => void;
   syncState: SyncState;
   sync: SyncController;
@@ -54,6 +56,7 @@ export function SettingsView({
   attempts,
   replaceAttempts,
   notes,
+  setNote,
   importNotes,
   syncState,
   sync,
@@ -83,7 +86,7 @@ export function SettingsView({
         {section === 'cases' && <CasesSection settings={settings} update={update} />}
         {section === 'input' && <InputSection settings={settings} update={update} />}
         {section === 'cube' && <AppearanceSection settings={settings} update={update} />}
-        {section === 'algs' && <AlgsSection settings={settings} update={update} />}
+        {section === 'algs' && <AlgsSection settings={settings} update={update} notes={notes} setNote={setNote} />}
         {section === 'data' && (
           <DataSection
             settings={settings}
@@ -473,7 +476,9 @@ function AppearanceSection({ settings, update }: SectionProps) {
   );
 }
 
-function AlgsSection({ settings, update }: SectionProps) {
+type NoteProps = { notes: Notes; setNote: (id: CaseId, text: string) => void };
+
+function AlgsSection({ settings, update, notes, setNote }: SectionProps & NoteProps) {
   const orient = useIconOrientation(settings);
   const changed = CASE_IDS.filter((id) => (settings.algs[id] ?? []).length > 0).length;
   return (
@@ -487,6 +492,10 @@ function AlgsSection({ settings, update }: SectionProps) {
         finishes. If you know more than one for a case, add them all: any of them counts. To do an alg from a
         different side, add it again with <code>y</code>, <code>y2</code> or <code>y'</code> in front.
       </p>
+      <p className="hint">
+        Each case can also have your own recognition note, shown whenever you miss that case. Edit a case to write or
+        change it.
+      </p>
       {changed > 0 && (
         <button className="link" onClick={() => update({ algs: {} })}>
           Reset all to defaults ({changed} changed)
@@ -494,15 +503,16 @@ function AlgsSection({ settings, update }: SectionProps) {
       )}
       <div className="alg-list">
         {CASE_IDS.map((id) => (
-          <AlgRow key={id} id={id} settings={settings} update={update} orient={orient} />
+          <AlgRow key={id} id={id} settings={settings} update={update} orient={orient} notes={notes} setNote={setNote} />
         ))}
       </div>
     </section>
   );
 }
 
-function AlgRow({ id, settings, update, orient }: SectionProps & { id: CaseId; orient: Orientation }) {
+function AlgRow({ id, settings, update, orient, notes, setNote }: SectionProps & NoteProps & { id: CaseId; orient: Orientation }) {
   const mine = settings.algs[id] ?? [];
+  const note = noteText(notes, id);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const shown = editing ? splitAlgs(text) : mine.length ? mine : [CASES[id].alg];
@@ -576,6 +586,15 @@ function AlgRow({ id, settings, update, orient }: SectionProps & { id: CaseId; o
           </li>
         ))}
       </ul>
+      {editing ? (
+        <NoteBox caseId={id} text={note} onChange={(text) => setNote(id, text)} />
+      ) : (
+        note.trim() && (
+          <p className="alg-note">
+            <span className="muted">Note:</span> {note}
+          </p>
+        )
+      )}
     </div>
   );
 }

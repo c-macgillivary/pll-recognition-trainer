@@ -13,7 +13,8 @@ import { NumberField } from './NumberField';
 import { RecognitionHelp } from './RecognitionHelp';
 import { AnswerPad } from './AnswerPad';
 import { PLATFORM } from '../lib/device';
-import { MAX_NOTE_LENGTH, noteText, type Notes } from '../lib/notes';
+import { noteText, type Notes } from '../lib/notes';
+import { NoteBox } from './NoteBox';
 
 type Phase = 'idle' | 'running' | 'correct' | 'wrong' | 'paused' | 'summary';
 
@@ -36,6 +37,9 @@ interface Props {
   newSession: () => void;
   active: boolean;
 }
+
+/** The notes box after a miss, which Shift+N jumps to. */
+const MISS_NOTE_ID = 'miss-note';
 
 /** The plain cube on the start and pause screens: yellow top, blue front, red right. */
 const IDLE_ORIENT: Orientation = orientation('Y', 'B');
@@ -382,6 +386,10 @@ export function Trainer(props: Props) {
           return;
         case 'wrong': {
           if (key === 'Escape') return pause();
+          if (key === 'N' && e.shiftKey) {
+            document.getElementById(MISS_NOTE_ID)?.focus();
+            return;
+          }
           const s = latest.current.settings;
           if (key.toLowerCase() === 'm' && s.misclick && misclickKeyWorks(s)) return misclick();
           if (latest.current.settings.afterMistake === 'key' || key === 'Enter') {
@@ -568,7 +576,7 @@ export function Trainer(props: Props) {
       {st.phase === 'summary' ? (
         <SessionSummary run={runAttempts} all={attempts} settings={settings} />
       ) : (
-      <div className={`play phase-${st.phase}`}>
+      <div className={`play phase-${st.phase} ${st.phase === 'wrong' && st.outcome && !st.outcome.answer ? 'unknown' : ''}`}>
         <div className="cube-col">
           <IsoCube
             key={shown?.id ?? 'idle'}
@@ -842,6 +850,28 @@ function WrongVerdict({
   onMisclick?: () => void;
   showKey: boolean;
 }) {
+  const misclickButton = onMisclick && (
+    <button
+      className="misclick"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onMisclick}
+      title="It was a slip of the finger: you knew the case"
+    >
+      Misclick{showKey && <kbd>M</kbd>}
+    </button>
+  );
+  // "Don't know" isn't a wrong answer, so it isn't called one (it still counts as a miss in the stats).
+  if (!outcome.answer) {
+    return (
+      <div className="verdict unknown">
+        <div>
+          Here's the answer
+          <span className="verdict-time">{formatMs(outcome.ms)}s</span>
+        </div>
+        {misclickButton && <div className="verdict-detail">{misclickButton}</div>}
+      </div>
+    );
+  }
   const j = outcome.judgement;
   const title = !j.caseOk ? 'Not quite' : !j.preOk && !j.postOk ? 'Wrong AUFs' : !j.preOk ? 'Wrong pre-AUF' : 'Wrong AUF';
   return (
@@ -853,27 +883,16 @@ function WrongVerdict({
       <div className="verdict-detail">
         <span>
           You {verb}
-          {outcome.answer && (trial.pre || trial.post) ? ': ' : ' '}
+          {trial.pre || trial.post ? ': ' : ' '}
           <strong>
-            {!outcome.answer ? (
-              "don't know"
-            ) : trial.pre || trial.post ? (
+            {trial.pre || trial.post ? (
               <AnswerParts trial={trial} answer={outcome.answer} judgement={outcome.judgement} />
             ) : (
               describeAnswer(outcome.answer, trial.pre, trial.post)
             )}
           </strong>
         </span>
-        {onMisclick && (
-          <button
-            className="misclick"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={onMisclick}
-            title="It was a slip of the finger: you knew the case"
-          >
-            Misclick{showKey && <kbd>M</kbd>}
-          </button>
-        )}
+        {misclickButton}
       </div>
     </div>
   );
@@ -945,7 +964,13 @@ function Reveal({
           ))}
         </ul>
       </div>
-      <NoteBox caseId={trial.caseId} text={note} onChange={setNote} />
+      <NoteBox
+        caseId={trial.caseId}
+        text={note}
+        onChange={setNote}
+        id={MISS_NOTE_ID}
+        shortcut={settings.answerButtons && PLATFORM === 'mobile' ? undefined : 'Shift+N'}
+      />
       {caseWrong && (
         <RecognitionHelp
           view={trial.pattern}
@@ -983,44 +1008,6 @@ function Reveal({
         )}
       </div>
     </div>
-  );
-}
-
-/**
- * Your note for the case, editable in place and saved as you type. The trainer ignores keys while
- * it's focused; Esc leaves it so Space goes on again.
- */
-function NoteBox({ caseId, text, onChange }: { caseId: CaseId; text: string; onChange: (text: string) => void }) {
-  const box = useRef<HTMLTextAreaElement>(null);
-  // Grow with the text instead of scrolling inside the box.
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight + 2}px`;
-  }, [text]);
-  return (
-    <label className="note-box">
-      <span className="note-label">
-        Your note for {caseId}
-        <span className="muted small">{text.trim() ? 'shown whenever you miss it' : 'saved as you type'}</span>
-      </span>
-      <textarea
-        ref={box}
-        value={text}
-        rows={2}
-        maxLength={MAX_NOTE_LENGTH}
-        spellCheck
-        placeholder={`What gives ${caseId} away? Write your own recognition cue; it comes back every time you miss this case.`}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            e.currentTarget.blur();
-          }
-        }}
-      />
-    </label>
   );
 }
 

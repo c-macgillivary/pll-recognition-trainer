@@ -28,6 +28,7 @@ for either J.
 | `Enter` on an empty answer | Don't know |
 | `Esc` | Pause |
 | `m` after a wrong answer | It was a misclick |
+| `Shift` `N` after a miss | Write in your notes for the case (`Esc` to leave) |
 | `1` / `2` / `3` | Train / Stats / Settings |
 | `` ` `` | Switch Random / Targeted |
 | `[` / `]` | Previous / next section (Settings) or AUF filter (Stats) |

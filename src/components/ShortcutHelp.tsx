@@ -26,6 +26,7 @@ export function ShortcutHelp({ settings, onClose }: { settings: Settings; onClos
     ['', <kbd>Enter</kbd>, 'Submit; on an empty answer, don’t know'],
     ['', <kbd>Esc</kbd>, 'Pause'],
     settings.misclick && misclickKeyWorks(settings) && ['', <kbd>m</kbd>, 'After a wrong answer: it was a misclick'],
+    ['', <><kbd>Shift</kbd> <kbd>N</kbd></>, 'After a miss: write in your notes for the case (Esc to leave)'],
     (asksPre(settings) || asksPost(settings)) && ['', <><kbd>{k.ccw}</kbd> <kbd>{k.cw}</kbd>{k.half && <> <kbd>{k.half}</kbd></>}</>, `AUF keys: U′, U${k.half ? ', U2' : ''}`],
     ['', <kbd>`</kbd>, 'Switch between Random and Targeted'],
     ['Settings', <><kbd>[</kbd> <kbd>]</kbd></>, 'Previous / next section'],

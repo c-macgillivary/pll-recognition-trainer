@@ -215,6 +215,7 @@ export default function App() {
             attempts={attempts}
             replaceAttempts={replaceAttempts}
             notes={notes}
+            setNote={setNote}
             importNotes={importNotes}
             syncState={syncState}
             sync={sync}
