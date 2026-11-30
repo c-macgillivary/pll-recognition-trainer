@@ -638,17 +638,7 @@ export function Trainer(props: Props) {
                 </div>
               )}
               {pad ? (
-                <ul className="key-help">
-                  <li>Tap the {settings.fullNames ? 'case' : 'letter'} in the buttons below</li>
-                  <li>
-                    <strong>Don't know</strong> and <strong>Pause</strong> are under them
-                  </li>
-                  {!touchOnly && (
-                    <li>
-                      Typing works too: <kbd>?</kbd> shows the keyboard shortcuts
-                    </li>
-                  )}
-                </ul>
+                <ButtonHelp settings={settings} />
               ) : (
                 <>
                   <KeyHelp settings={settings} />
@@ -1052,6 +1042,28 @@ function ContinueHint({
         {retype}
       </span>
     </div>
+  );
+}
+
+/** How to answer with the on-screen buttons. Typing still works where there's a keyboard. */
+export function ButtonHelp({ settings }: { settings: Settings }) {
+  return (
+    <ul className="key-help">
+      <li>Tap the {settings.fullNames ? 'case' : 'letter'} in the buttons under the cube</li>
+      <li>
+        <strong>Don't know</strong> and <strong>Pause</strong> are under them
+      </li>
+      {settings.misclick && (
+        <li>
+          Tapped the wrong one? <strong>Misclick</strong> takes it back
+        </li>
+      )}
+      {PLATFORM !== 'mobile' && (
+        <li>
+          Typing works too: <kbd>?</kbd> shows the keyboard shortcuts
+        </li>
+      )}
+    </ul>
   );
 }
 

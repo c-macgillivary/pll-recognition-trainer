@@ -10,7 +10,7 @@ import { asksPost, asksPre, misclickKeyWorks, VARY_MAX, VARY_MIN, type Settings 
 import type { Attempt } from '../lib/stats';
 import { TopView } from './TopView';
 import { useIconOrientation } from './StatsView';
-import { KeyHelp } from './Trainer';
+import { ButtonHelp, KeyHelp } from './Trainer';
 import { DataSection } from './DataSection';
 import { noteText, type Notes } from '../lib/notes';
 import { NoteBox } from './NoteBox';
@@ -349,7 +349,7 @@ function InputSection({ settings, update }: SectionProps) {
 
       <div className="field">
         <div className="field-label">How to answer right now</div>
-        <KeyHelp settings={settings} />
+        {settings.answerButtons ? <ButtonHelp settings={settings} /> : <KeyHelp settings={settings} />}
       </div>
     </section>
   );
