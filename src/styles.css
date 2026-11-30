@@ -532,6 +532,13 @@ main {
   color: var(--text);
   font-weight: 700;
 }
+/* With AUFs on: "U – Ga – U'", every part and separator lined up on one baseline. */
+.answer-parts {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  white-space: nowrap;
+}
 /* With AUFs on: the wrong parts of the answer, and the right AUF for each one that was wrong. */
 .verdict-detail .wrong-part {
   color: var(--bad);

@@ -780,12 +780,12 @@ function InputDisplay({ text, settings, shake }: { text: string; settings: Setti
 }
 
 /**
- * The answer given with AUFs on, as "none - Ga - U'", with only the wrong parts in red: a wrong
+ * The answer given with AUFs on, as "none – Ga – U'", with only the wrong parts in red: a wrong
  * AUF, or the part of the case name that's wrong (just the "a" of Ga when it was Gc).
  */
 function AnswerParts({ trial, answer, judgement }: { trial: Trial; answer: Answer; judgement: Judgement }) {
   const bad = (text: string) => <span className="wrong-part">{text}</span>;
-  const auf = (value: number, ok: boolean) => (ok ? AUF_LABEL[value] : bad(AUF_LABEL[value]));
+  const auf = (value: number, ok: boolean) => (ok ? <span>{AUF_LABEL[value]}</span> : bad(AUF_LABEL[value]));
   const typed = answer.caseId ?? answer.family;
   let caseText: ReactNode = typed;
   if (!judgement.caseOk) {
@@ -800,12 +800,24 @@ function AnswerParts({ trial, answer, judgement }: { trial: Trial; answer: Answe
       bad(typed)
     );
   }
+  // Separators are their own elements with fixed spacing, so they line up in every browser and font.
+  const sep = <span aria-hidden="true">–</span>;
   return (
-    <>
-      {trial.pre && <>{auf(answer.pre, judgement.preOk)} - </>}
-      {caseText}
-      {trial.post && <> - {auf(answer.post, judgement.postOk)}</>}
-    </>
+    <span className="answer-parts">
+      {trial.pre && (
+        <>
+          {auf(answer.pre, judgement.preOk)}
+          {sep}
+        </>
+      )}
+      <span>{caseText}</span>
+      {trial.post && (
+        <>
+          {sep}
+          {auf(answer.post, judgement.postOk)}
+        </>
+      )}
+    </span>
   );
 }
 
