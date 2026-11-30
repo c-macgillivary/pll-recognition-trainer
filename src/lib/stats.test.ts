@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageOf, bestAverageOf, migrateAttempt, summarize, targetWeightsBy, type Attempt } from './stats';
+import { asMisclickCorrect, averageOf, bestAverageOf, migrateAttempt, summarize, targetWeightsBy, type Attempt } from './stats';
 import type { CaseId } from '../cube/pll';
 
 let t = 0;
@@ -67,5 +67,12 @@ describe('targeted weights', () => {
     const strong = targetWeights(history, enabled, 0, 4);
     const weak = targetWeights(history, enabled, 0, 0.5);
     expect(strong.Ga / strong.T).toBeGreaterThan(weak.Ga / weak.T);
+  });
+});
+
+describe('misclicks', () => {
+  it('turn a wrong answer into a correct one with the same time and angle', () => {
+    const wrong: Attempt = { t: 5, s: 1, c: 'Ga', ms: 1234, ok: false, m: 't', v: 'x', q: 3, ep: 1, tp: 2, eu: 3, tu: 0, pw: 1, uw: 1, a: 'Gb' };
+    expect(asMisclickCorrect(wrong)).toEqual({ t: 5, s: 1, c: 'Ga', ms: 1234, ok: true, m: 't', v: 'x', q: 3, ep: 1, tp: 1, eu: 3, tu: 3 });
   });
 });

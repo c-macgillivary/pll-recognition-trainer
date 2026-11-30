@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import type { Settings } from '../lib/settings';
+import { misclickKeyWorks, type Settings } from '../lib/settings';
 
 /** Every keyboard shortcut, opened with `?`. */
 export function ShortcutHelp({ settings, onClose }: { settings: Settings; onClose: () => void }) {
@@ -19,12 +19,13 @@ export function ShortcutHelp({ settings, onClose }: { settings: Settings; onClos
   }, [onClose]);
 
   const k = settings.aufKeys;
-  const rows: [string, ReactNode, string][] = [
+  const rows: ([string, ReactNode, string] | false)[] = [
     ['Anywhere', <><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></>, 'Train / Stats / Settings'],
     ['', <kbd>?</kbd>, 'Show or hide this list'],
     ['Train', <kbd>Space</kbd>, 'Start, continue, or submit'],
     ['', <kbd>Enter</kbd>, 'Submit; on an empty answer, don’t know'],
     ['', <kbd>Esc</kbd>, 'Pause'],
+    settings.misclick && misclickKeyWorks(settings) && ['', <kbd>m</kbd>, 'After a wrong answer: it was a misclick'],
     ['', <><kbd>{k.ccw}</kbd> <kbd>{k.cw}</kbd>{k.half && <> <kbd>{k.half}</kbd></>}</>, `AUF keys: U′, U${k.half ? ', U2' : ''} (with pre-AUF or AUF on)`],
     ['', <kbd>`</kbd>, 'Switch between Random and Targeted'],
     ['Settings', <><kbd>[</kbd> <kbd>]</kbd></>, 'Previous / next section'],
@@ -37,7 +38,7 @@ export function ShortcutHelp({ settings, onClose }: { settings: Settings; onClos
         <h3 id="shortcut-help-title">Keyboard shortcuts</h3>
         <table>
           <tbody>
-            {rows.map(([where, keys, what], i) => (
+            {rows.filter((r) => r !== false).map(([where, keys, what], i) => (
               <tr key={i} className={where && i ? 'first' : ''}>
                 <th scope="row">{where}</th>
                 <td className="keys">{keys}</td>

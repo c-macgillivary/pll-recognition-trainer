@@ -6,7 +6,7 @@ import { viewOptions } from '../lib/trial';
 import { analyseAlg, splitAlgs } from '../cube/algs';
 import { COLOR_KEYS, COLOR_NAMES, DEFAULT_COLORS, opposite, type ColorKey, type Orientation } from '../cube/colors';
 import { keysFor, validAufKeys, type AufKeys } from '../lib/input';
-import { VARY_MAX, VARY_MIN, type Settings } from '../lib/settings';
+import { misclickKeyWorks, VARY_MAX, VARY_MIN, type Settings } from '../lib/settings';
 import type { Attempt } from '../lib/stats';
 import { TopView } from './TopView';
 import { useIconOrientation } from './StatsView';
@@ -282,6 +282,26 @@ function InputSection({ settings, update }: SectionProps) {
         />
       </div>
 
+      <Check checked={settings.misclick} onChange={(misclick) => update({ misclick })}>
+        Misclick: after a wrong answer, press <kbd>M</kbd> or tap <strong>Misclick</strong> if you hit the wrong key or
+        button by accident
+      </Check>
+      <div className="field sub-field">
+        <div className={`field-label ${settings.misclick ? '' : 'disabled'}`}>A misclick counts as</div>
+        <Radio
+          value={settings.misclickAs}
+          onChange={(misclickAs) => update({ misclickAs })}
+          disabled={!settings.misclick}
+          options={[
+            ['correct', 'A correct answer, with the time you took'],
+            ['ignore', 'Nothing: it’s left out of your stats'],
+          ]}
+        />
+        {settings.misclick && !misclickKeyWorks(settings) && (
+          <div className="hint bad">M is one of your AUF keys, so use the Misclick button instead.</div>
+        )}
+      </div>
+
       <Check checked={settings.showTimer} onChange={(showTimer) => update({ showTimer })}>
         Show the running timer (times are always recorded)
       </Check>
@@ -526,17 +546,19 @@ function Radio<T extends string>({
   value,
   onChange,
   options,
+  disabled = false,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: [T, string][];
+  disabled?: boolean;
 }) {
   const name = useId();
   return (
-    <div className="radio-group">
+    <div className={`radio-group ${disabled ? 'disabled' : ''}`}>
       {options.map(([v, label]) => (
         <label key={v} className={`radio ${v === value ? 'on' : ''}`}>
-          <input type="radio" name={name} checked={v === value} onChange={() => onChange(v)} />
+          <input type="radio" name={name} checked={v === value} disabled={disabled} onChange={() => onChange(v)} />
           {label}
         </label>
       ))}

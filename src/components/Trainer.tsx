@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { applyU, AUF_LABEL, describeAufs, makeState, normalize, type CaseId, type LLState } from '../cube/pll';
 import { orientation, topRow, type Orientation } from '../cube/colors';
 import { describeAnswer, isAufMistake, keysFor, parseInput, prettyCase, type Answer, type InputOptions, type Parsed } from '../lib/input';
 import { generateTrial, judge, perAlg, representative, scaleVariation, SIDE_NAME, viewFaces, type Judgement, type Trial } from '../lib/trial';
-import { formatMs, formatPct, summarize, type Attempt } from '../lib/stats';
-import { asksPost, asksPre, aufModeOf, type Settings } from '../lib/settings';
+import { asMisclickCorrect, formatMs, formatPct, summarize, type Attempt } from '../lib/stats';
+import { asksPost, asksPre, aufModeOf, misclickKeyWorks, type Settings } from '../lib/settings';
 import { IsoCube, viewAngles, type FaceSpec } from './IsoCube';
 import { TopView } from './TopView';
 import { SessionSummary } from './SessionSummary';
@@ -103,6 +104,11 @@ export function Trainer(props: Props) {
     showToken: 0,
     /** Readings of a complete answer that is waiting out the grace period. */
     graceAnswers: null as Answer[] | null,
+    /**
+     * A wrong answer not saved yet, while it can still be called a misclick. It's saved when you
+     * move on, so an undo never has to take back something already synced to other devices.
+     */
+    pending: null as Attempt | null,
   }).current;
   const timerEl = useRef<HTMLSpanElement>(null);
 
@@ -114,7 +120,15 @@ export function Trainer(props: Props) {
     st.graceAnswers = null;
   };
 
+  /** Save the wrong answer that's waiting in case it was a misclick. */
+  const flushPending = () => {
+    const a = st.pending;
+    st.pending = null;
+    if (a) latest.current.addAttempt(a);
+  };
+
   const start = useCallback(() => {
+    flushPending();
     clearTimers();
     const { settings, attempts } = latest.current;
     st.trial = generateTrial(settings, attempts, st.last);
@@ -133,6 +147,7 @@ export function Trainer(props: Props) {
 
   /** After an answer: the next case, or the summary when a fixed-length session is done. */
   const next = useCallback(() => {
+    flushPending();
     const n = latest.current.settings.sessionLength;
     if (n > 0 && st.runCount >= n) {
       clearTimers();
@@ -175,7 +190,8 @@ export function Trainer(props: Props) {
           if (j.caseOk && !j.postOk) attempt.uw = 1;
         }
       }
-      addAttempt(attempt);
+      if (!j.ok && settings.misclick) st.pending = attempt;
+      else addAttempt(attempt);
       st.runCount++;
       st.outcome = { ms, judgement: j, answer };
       if (j.ok) {
@@ -191,6 +207,16 @@ export function Trainer(props: Props) {
     },
     [next],
   );
+
+  /** The wrong answer was a slip: count it as right (same time) or leave it out, then move on. */
+  const misclick = useCallback(() => {
+    const a = st.pending;
+    if (st.phase !== 'wrong' || !a) return;
+    st.pending = null;
+    if (latest.current.settings.misclickAs === 'correct') latest.current.addAttempt(asMisclickCorrect(a));
+    else st.runCount--;
+    next();
+  }, [next]);
 
   /** Hide the case and stop the clock; Space brings back the same case. */
   const pause = useCallback(() => {
@@ -350,8 +376,10 @@ export function Trainer(props: Props) {
         case 'correct':
           if (key === 'Escape') pause();
           return;
-        case 'wrong':
+        case 'wrong': {
           if (key === 'Escape') return pause();
+          const s = latest.current.settings;
+          if (key.toLowerCase() === 'm' && s.misclick && misclickKeyWorks(s)) return misclick();
           if (latest.current.settings.afterMistake === 'key' || key === 'Enter') {
             if (isSubmit) next();
             return;
@@ -363,11 +391,22 @@ export function Trainer(props: Props) {
           }
           if (isLetter) retypeChar(key.toLowerCase());
           return;
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [begin, next, pause, submit, typeChar, retypeChar]);
+  }, [begin, next, pause, submit, typeChar, retypeChar, misclick]);
+
+  // A wrong answer still waiting on a possible misclick is saved if the page closes.
+  useEffect(() => {
+    const save = () => flushSync(flushPending);
+    window.addEventListener('pagehide', save);
+    return () => {
+      window.removeEventListener('pagehide', save);
+      flushPending();
+    };
+  }, []);
 
   // Pause when the tab / window loses focus, or the user switches to another view.
   useEffect(() => {
@@ -419,6 +458,7 @@ export function Trainer(props: Props) {
       firstLength.current = false;
       return;
     }
+    flushPending();
     clearTimers();
     st.phase = 'idle';
     st.trial = null;
@@ -428,6 +468,7 @@ export function Trainer(props: Props) {
   }, [settings.sessionLength]);
 
   const newSession = () => {
+    flushPending();
     props.newSession();
     st.runCount = 0;
     if (settings.sessionLength > 0) {
@@ -631,7 +672,12 @@ export function Trainer(props: Props) {
           )}
           {st.phase === 'wrong' && st.outcome && t && (
             <>
-              <WrongVerdict trial={t} outcome={st.outcome} />
+              <WrongVerdict
+                trial={t}
+                outcome={st.outcome}
+                onMisclick={settings.misclick && st.pending ? misclick : undefined}
+                showKey={!touchOnly && misclickKeyWorks(settings)}
+              />
               <Reveal trial={t} settings={settings} retype={st.retype} shake={st.shake} caseWrong={!st.outcome.judgement.caseOk} />
             </>
           )}
@@ -721,7 +767,18 @@ function InputDisplay({ text, settings, shake }: { text: string; settings: Setti
   );
 }
 
-function WrongVerdict({ trial, outcome }: { trial: Trial; outcome: Outcome }) {
+function WrongVerdict({
+  trial,
+  outcome,
+  onMisclick,
+  showKey,
+}: {
+  trial: Trial;
+  outcome: Outcome;
+  /** Set when the answer can still be called a misclick. */
+  onMisclick?: () => void;
+  showKey: boolean;
+}) {
   const j = outcome.judgement;
   const title = !j.caseOk ? 'Not quite' : !j.preOk && !j.postOk ? 'Wrong AUFs' : !j.preOk ? 'Wrong pre-AUF' : 'Wrong AUF';
   return (
@@ -732,6 +789,16 @@ function WrongVerdict({ trial, outcome }: { trial: Trial; outcome: Outcome }) {
       </div>
       <div className="verdict-detail muted">
         You typed {outcome.answer ? describeAnswer(outcome.answer, trial.pre, trial.post) : "don't know"}
+        {onMisclick && (
+          <button
+            className="misclick"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onMisclick}
+            title="It was a slip of the finger: you knew the case"
+          >
+            Misclick{showKey && <kbd>M</kbd>}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -848,6 +915,11 @@ function Reveal({
 
 export function KeyHelp({ settings }: { settings: Settings }) {
   const k = settings.aufKeys;
+  const misclickLine = settings.misclick && misclickKeyWorks(settings) && (
+    <li>
+      <kbd>M</kbd> after a wrong answer = it was a misclick
+    </li>
+  );
   const u2 = k.half ? (
     <>
       <kbd>{k.half}</kbd>
@@ -876,6 +948,7 @@ export function KeyHelp({ settings }: { settings: Settings }) {
         <li>
           <kbd>Enter</kbd> on an empty answer = don't know · <kbd>Esc</kbd> = pause
         </li>
+        {misclickLine}
       </ul>
     );
   }
@@ -907,6 +980,7 @@ export function KeyHelp({ settings }: { settings: Settings }) {
       <li>
         <kbd>Enter</kbd> on an empty answer = don't know · <kbd>Esc</kbd> = pause
       </li>
+      {misclickLine}
     </ul>
   );
 }

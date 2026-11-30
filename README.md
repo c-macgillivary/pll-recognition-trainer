@@ -27,6 +27,7 @@ for either J.
 | `Space` / `Enter` | Start, continue, or submit |
 | `Enter` on an empty answer | Don't know |
 | `Esc` | Pause |
+| `m` after a wrong answer | It was a misclick |
 | `1` / `2` / `3` | Train / Stats / Settings |
 | `` ` `` | Switch Random / Targeted |
 | `[` / `]` | Previous / next section (Settings) or AUF filter (Stats) |
@@ -39,6 +40,8 @@ for either J.
 - Both together: `j ga f`
 
 After a miss you see the hidden sides, the answer, and the recognition rule for what you saw.
+If you hit the wrong key by accident, press `m` or tap **Misclick**. It then counts as a correct
+answer with the time you took, or is left out of your stats (Settings → Input).
 
 ## Other features
 

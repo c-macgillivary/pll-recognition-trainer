@@ -35,6 +35,10 @@ export interface Settings {
   autoSubmit: boolean;
   cooldownMs: number;
   afterMistake: 'key' | 'retype';
+  /** After a wrong answer, M (or the Misclick button) says it was a slip of the finger. */
+  misclick: boolean;
+  /** What a misclick becomes: a correct answer with the time taken, or nothing at all. */
+  misclickAs: 'correct' | 'ignore';
   showTimer: boolean;
   /** Colours that may be on the bottom (cross colour). The top colour is the opposite one. */
   crossColors: ColorKey[];
@@ -82,6 +86,8 @@ const BASE_DEFAULTS: Omit<Settings, 'answerButtons' | 'buttonImages'> = {
   autoSubmit: true,
   cooldownMs: 1000,
   afterMistake: 'key',
+  misclick: true,
+  misclickAs: 'correct',
   showTimer: true,
   crossColors: ['W'],
   colors: DEFAULT_COLORS,
@@ -175,6 +181,8 @@ export function sanitizeSettings(raw: unknown, platform: Platform = PLATFORM): S
     autoSubmit: bool(raw.autoSubmit, d.autoSubmit),
     cooldownMs: num(raw.cooldownMs, 0, 10000, d.cooldownMs),
     afterMistake: pick(raw.afterMistake, ['key', 'retype'] as const, d.afterMistake),
+    misclick: bool(raw.misclick, d.misclick),
+    misclickAs: pick(raw.misclickAs, ['correct', 'ignore'] as const, d.misclickAs),
     showTimer: bool(raw.showTimer, d.showTimer),
     crossColors: cross.length ? COLOR_KEYS.filter((c) => cross.includes(c)) : d.crossColors,
     colors,
@@ -196,3 +204,7 @@ export const aufModeOf = (s: Pick<Settings, 'preAuf' | 'postAuf' | 'fullNames'>)
 /** The AUFs actually asked for: only in full name mode. */
 export const asksPre = (s: Pick<Settings, 'preAuf' | 'fullNames'>) => s.preAuf && s.fullNames;
 export const asksPost = (s: Pick<Settings, 'postAuf' | 'fullNames'>) => s.postAuf && s.fullNames;
+
+/** M undoes a wrong answer, unless M is an AUF key that has to be typed to go on. */
+export const misclickKeyWorks = (s: Settings) =>
+  s.afterMistake === 'key' || ![s.aufKeys.ccw, s.aufKeys.cw, s.aufKeys.half].includes('m');

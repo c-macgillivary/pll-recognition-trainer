@@ -268,6 +268,9 @@ main {
   flex-wrap: wrap;
   gap: 12px;
   min-height: 40px;
+  /* A moved or turned cube picture can reach up here; the buttons stay on top. */
+  position: relative;
+  z-index: 1;
 }
 
 .segmented {
@@ -1523,7 +1526,9 @@ button:disabled {
 .sub-field {
   margin-left: 26px;
 }
-.slider-field.disabled {
+.slider-field.disabled,
+.radio-group.disabled,
+.field-label.disabled {
   opacity: 0.45;
 }
 .slider:disabled {
@@ -1704,4 +1709,18 @@ a.button:focus-visible {
 }
 .feedback-link button.link:hover {
   color: var(--accent);
+}
+
+/* After a wrong answer: "it was a misclick". */
+.verdict-detail .misclick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  padding: 2px 10px;
+  font-size: 0.9em;
+  vertical-align: middle;
+}
+.verdict-detail .misclick kbd {
+  font-size: 0.8em;
 }

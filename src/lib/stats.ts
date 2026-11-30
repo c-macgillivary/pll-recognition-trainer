@@ -275,3 +275,17 @@ export function formatMs(ms: number | null | undefined, digits = 2): string {
 }
 
 export const formatPct = (x: number) => (Number.isNaN(x) ? '–' : `${Math.round(x * 100)}%`);
+
+/**
+ * A wrong answer that was a slip of the finger, as a correct one: same case, time and angle,
+ * with the AUFs typed as expected.
+ */
+export function asMisclickCorrect(a: Attempt): Attempt {
+  const fixed: Attempt = { ...a, ok: true };
+  delete fixed.a;
+  delete fixed.pw;
+  delete fixed.uw;
+  if (fixed.ep !== undefined) fixed.tp = fixed.ep;
+  if (fixed.eu !== undefined) fixed.tu = fixed.eu;
+  return fixed;
+}

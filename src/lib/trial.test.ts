@@ -4,7 +4,7 @@ import { analyseAlg } from '../cube/algs';
 import { orientation } from '../cube/colors';
 import { GROUPS, groupOf, viewKey, viewOf } from '../cube/recognition';
 import { expectedFor, generateTrial, judge, perAlg, representative, scaleVariation, viewOptions, viewProbabilities, type Trial } from './trial';
-import { defaultSettings, sanitizeSettings } from './settings';
+import { defaultSettings, misclickKeyWorks, sanitizeSettings } from './settings';
 import type { Attempt } from './stats';
 import type { Answer } from './input';
 
@@ -255,5 +255,20 @@ describe('on-screen buttons', () => {
     expect(s).toMatchObject({ preAuf: false, postAuf: false });
     expect(generateTrial(s, [], null)).toMatchObject({ pre: false, post: false });
     expect(sanitizeSettings({ answerButtons: false, preAuf: true }).preAuf).toBe(true);
+  });
+});
+
+describe('misclick setting', () => {
+  it('is on by default and counts as correct', () => {
+    expect(sanitizeSettings({})).toMatchObject({ misclick: true, misclickAs: 'correct' });
+    expect(sanitizeSettings({ misclick: false, misclickAs: 'ignore' })).toMatchObject({ misclick: false, misclickAs: 'ignore' });
+    expect(sanitizeSettings({ misclickAs: 'nope' }).misclickAs).toBe('correct');
+  });
+
+  it('uses M unless M has to be typed as an AUF key', () => {
+    const s = sanitizeSettings({ aufKeys: { ccw: 'f', cw: 'm', half: 'k' } });
+    expect(misclickKeyWorks({ ...s, afterMistake: 'key' })).toBe(true);
+    expect(misclickKeyWorks({ ...s, afterMistake: 'retype' })).toBe(false);
+    expect(misclickKeyWorks(sanitizeSettings({ afterMistake: 'retype' }))).toBe(true);
   });
 });
