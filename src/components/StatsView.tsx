@@ -43,12 +43,21 @@ export function CaseIcon({ id, settings, orient }: { id: CaseId; settings: Setti
 
 export function StatsView({ attempts, settings, sessionId }: Props) {
   const [scope, setScope] = useState<Scope>('all');
-  const [aufFilter, setAufFilter] = useState<AufFilter>(aufModeOf(settings) as AufFilter);
+  const [chosenFilter, setAufFilter] = useState<AufFilter>(aufModeOf(settings) as AufFilter);
+  // Only the kinds of answer you've actually practised (and the current one) are offered; with
+  // just one, there's nothing to filter, so the AUF filter is hidden.
+  const filterModes = useMemo(() => {
+    const used = new Set<AufFilter>(attempts.map((a) => (a.q ?? 0) as AufFilter));
+    used.add(aufModeOf(settings) as AufFilter);
+    return MODE_NAMES.filter(([m]) => m === 'all' || used.has(m));
+  }, [attempts, settings]);
+  const showFilter = filterModes.length > 2;
+  const aufFilter: AufFilter = showFilter && filterModes.some(([m]) => m === chosenFilter) ? chosenFilter : 'all';
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'mean', dir: -1 });
   // [ and ] step through the AUF filter.
   useShortcuts((key) => {
-    if (key !== '[' && key !== ']') return;
-    setAufFilter((f) => cycle(MODE_NAMES.map(([m]) => m), f, key === ']' ? 1 : -1));
+    if ((key !== '[' && key !== ']') || !showFilter) return;
+    setAufFilter(cycle(filterModes.map(([m]) => m), aufFilter, key === ']' ? 1 : -1));
     return true;
   });
   const orient = useIconOrientation(settings);
@@ -116,13 +125,15 @@ export function StatsView({ attempts, settings, sessionId }: Props) {
             All time
           </button>
         </div>
-        <div className="segmented" role="group" aria-label="Which AUFs were typed">
-          {MODE_NAMES.map(([mode, label]) => (
-            <button key={String(mode)} className={aufFilter === mode ? 'on' : ''} onClick={() => setAufFilter(mode)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        {showFilter && (
+          <div className="segmented" role="group" aria-label="Which AUFs were asked for">
+            {filterModes.map(([mode, label]) => (
+              <button key={String(mode)} className={aufFilter === mode ? 'on' : ''} onClick={() => setAufFilter(mode)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {filtered.length === 0 ? (
@@ -159,7 +170,7 @@ export function StatsView({ attempts, settings, sessionId }: Props) {
                     {header('median', 'Median')}
                     {header('best', 'Best')}
                     {header('recent', 'Recent', 'Recency-weighted time, misses count as slow. Targeted mode uses this.')}
-                    <th title="Wrong case typed">Case misses</th>
+                    <th title="Wrong case given">Case misses</th>
                     {anyPre && <th title="Right case, wrong pre-AUF">Pre-AUF misses</th>}
                     {anyPost && <th title="Right case, wrong AUF after">AUF misses</th>}
                     {probs && header('next', 'Next %', 'Chance of coming up next in targeted mode')}
@@ -201,7 +212,7 @@ export function StatsView({ attempts, settings, sessionId }: Props) {
                   {mixups.map((c) => (
                     <li key={`${c.shown}>${c.typed}`}>
                       <span className="mix-case">{c.shown}</span>
-                      <span className="muted">typed as</span>
+                      <span className="muted">answered as</span>
                       <span className="mix-case">{c.typed}</span>
                       <span className="mix-count">×{c.count}</span>
                     </li>
@@ -215,7 +226,7 @@ export function StatsView({ attempts, settings, sessionId }: Props) {
                 <thead>
                   <tr>
                     <th>Case</th>
-                    <th>You typed</th>
+                    <th>Your answer</th>
                     <th>Time</th>
                     <th aria-label="Result" />
                   </tr>

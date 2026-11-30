@@ -19,15 +19,16 @@ function fmtDuration(ms: number): string {
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
 }
 
-function missText(a: Attempt): string {
+function missText(a: Attempt, verb: string): string {
   if (a.a === '?') return "didn't know";
-  if (a.a) return `typed ${a.a}`;
+  if (a.a) return `${verb} ${a.a}`;
   const parts = [a.pw && `pre-AUF ${AUF_LABEL[a.tp ?? 0]}, not ${AUF_LABEL[a.ep ?? 0]}`, a.uw && `AUF ${AUF_LABEL[a.tu ?? 0]}, not ${AUF_LABEL[a.eu ?? 0]}`];
   return parts.filter(Boolean).join('; ') || 'wrong AUF';
 }
 
 export function SessionSummary({ run, all, settings }: Props) {
   const orient = useIconOrientation(settings);
+  const verb = settings.answerButtons ? 'pressed' : 'typed';
   const sum = useMemo(() => summarize(run), [run]);
   if (!run.length) return null;
   const first = run[0];
@@ -83,7 +84,7 @@ export function SessionSummary({ run, all, settings }: Props) {
 
       <div className="card">
         <h3>Every case, in order</h3>
-        <RunChart run={run} meanMs={sum.mean} />
+        <RunChart run={run} meanMs={sum.mean} verb={verb} />
       </div>
 
       <div className="two-col">
@@ -112,7 +113,7 @@ export function SessionSummary({ run, all, settings }: Props) {
                 <li key={a.t}>
                   <CaseIcon id={a.c} settings={settings} orient={orient} />
                   <span className="mix-case">{a.c}</span>
-                  <span className="muted small">{missText(a)}</span>
+                  <span className="muted small">{missText(a, verb)}</span>
                 </li>
               ))}
             </ul>
@@ -143,7 +144,7 @@ function Tile({ label, value, unit, sub }: { label: string; value: string; unit?
 }
 
 /** One column per answer (time), with misses marked; hover for details. */
-function RunChart({ run, meanMs }: { run: Attempt[]; meanMs: number }) {
+function RunChart({ run, meanMs, verb }: { run: Attempt[]; meanMs: number; verb: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const W = 640;
@@ -224,7 +225,7 @@ function RunChart({ run, meanMs }: { run: Attempt[]; meanMs: number }) {
           <div className="tt-value">{h.ok ? `${formatMs(h.ms)}s` : 'Missed'}</div>
           <div className="tt-name">
             #{hover + 1} · {h.c}
-            {!h.ok && ` · ${missText(h)}`}
+            {!h.ok && ` · ${missText(h, verb)}`}
           </div>
         </div>
       )}

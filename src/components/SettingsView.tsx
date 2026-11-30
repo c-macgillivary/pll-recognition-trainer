@@ -6,7 +6,7 @@ import { viewOptions } from '../lib/trial';
 import { analyseAlg, splitAlgs } from '../cube/algs';
 import { COLOR_KEYS, COLOR_NAMES, DEFAULT_COLORS, opposite, orientation, type ColorKey, type Orientation } from '../cube/colors';
 import { keysFor, validAufKeys, type AufKeys } from '../lib/input';
-import { misclickKeyWorks, VARY_MAX, VARY_MIN, type Settings } from '../lib/settings';
+import { asksPost, asksPre, misclickKeyWorks, VARY_MAX, VARY_MIN, type Settings } from '../lib/settings';
 import type { Attempt } from '../lib/stats';
 import { TopView } from './TopView';
 import { useIconOrientation } from './StatsView';
@@ -210,11 +210,14 @@ function InputSection({ settings, update }: SectionProps) {
     }
     update({ answerButtons: false });
   };
+  // AUFs can only be asked for when typing full case names; their settings show only when used.
+  const aufsPossible = settings.fullNames && !settings.answerButtons;
+  const anyAuf = asksPre(settings) || asksPost(settings);
   return (
     <section className="card">
       <h3>Input</h3>
       <Check checked={settings.answerButtons} onChange={setButtons}>
-        <strong>On-screen buttons</strong>: tap the case instead of typing it. AUFs can't be asked for while they're on.
+        <strong>On-screen buttons</strong>: tap the case instead of typing it
       </Check>
       <div className="sub-check">
         <Check checked={settings.buttonImages} onChange={(buttonImages) => update({ buttonImages })} disabled={!settings.answerButtons}>
@@ -223,18 +226,22 @@ function InputSection({ settings, update }: SectionProps) {
       </div>
       <Check checked={settings.fullNames} onChange={(fullNames) => update({ fullNames })}>
         <strong>Full name mode</strong>: type the whole case name (<kbd>ga</kbd>, <kbd>jb</kbd>). Turn it off to type just
-        the letter (<kbd>g</kbd> for any G perm), which submits straight away. Pre-AUF and AUF need full name mode, with
-        on-screen buttons off.
+        the letter (<kbd>g</kbd> for any G perm), which submits straight away.
       </Check>
-      <Check checked={settings.preAuf} onChange={(preAuf) => update({ preAuf })} disabled={!settings.fullNames || settings.answerButtons}>
-        Require the <strong>pre-AUF</strong>: the U turn before your algorithm, typed before the name (
-        <kbd>{keysFor('Ga', 1, null, settings.aufKeys)}</kbd>)
-      </Check>
-      <Check checked={settings.postAuf} onChange={(postAuf) => update({ postAuf })} disabled={!settings.fullNames || settings.answerButtons}>
-        Require the <strong>AUF</strong>: the U turn after your algorithm, typed after the name (
-        <kbd>{keysFor('Ga', null, 3, settings.aufKeys)}</kbd>)
-      </Check>
+      {aufsPossible && (
+        <>
+          <Check checked={settings.preAuf} onChange={(preAuf) => update({ preAuf })}>
+            Require the <strong>pre-AUF</strong>: the U turn before your algorithm, typed before the name (
+            <kbd>{keysFor('Ga', 1, null, settings.aufKeys)}</kbd>)
+          </Check>
+          <Check checked={settings.postAuf} onChange={(postAuf) => update({ postAuf })}>
+            Require the <strong>AUF</strong>: the U turn after your algorithm, typed after the name (
+            <kbd>{keysFor('Ga', null, 3, settings.aufKeys)}</kbd>)
+          </Check>
+        </>
+      )}
 
+      {anyAuf && (
       <div className="field">
         <div className="field-label">AUF keys</div>
         <div className="key-inputs">
@@ -251,13 +258,19 @@ function InputSection({ settings, update }: SectionProps) {
         {!keysOk && <div className="hint bad">Use single letters, all different (U2 may be empty).</div>}
         <div className="hint">Double-tapping the U or U′ key also gives U2.</div>
       </div>
-      <Check checked={settings.instantAuf} onChange={(instantAuf) => update({ instantAuf })}>
-        Instant AUF: the AUF key after the name submits right away (Space = no AUF; U2 uses its own key)
-      </Check>
-      {settings.instantAuf && !settings.aufKeys.half && <div className="hint bad">Set a U2 key, or U2 can't be typed.</div>}
-      <Check checked={settings.autoSubmit} onChange={(autoSubmit) => update({ autoSubmit })}>
-        When there's no AUF after the name: submit as soon as the answer is complete (otherwise press Space)
-      </Check>
+      )}
+      {asksPost(settings) ? (
+        <>
+          <Check checked={settings.instantAuf} onChange={(instantAuf) => update({ instantAuf })}>
+            Instant AUF: the AUF key after the name submits right away (Space = no AUF; U2 uses its own key)
+          </Check>
+          {settings.instantAuf && !settings.aufKeys.half && <div className="hint bad">Set a U2 key, or U2 can't be typed.</div>}
+        </>
+      ) : (
+        <Check checked={settings.autoSubmit} onChange={(autoSubmit) => update({ autoSubmit })}>
+          Submit as soon as the answer is complete (otherwise press Space)
+        </Check>
+      )}
 
       <div className="field">
         <Slider

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { misclickKeyWorks, type Settings } from '../lib/settings';
+import { asksPost, asksPre, misclickKeyWorks, type Settings } from '../lib/settings';
 
 /** Every keyboard shortcut, opened with `?`. */
 export function ShortcutHelp({ settings, onClose }: { settings: Settings; onClose: () => void }) {
@@ -26,7 +26,7 @@ export function ShortcutHelp({ settings, onClose }: { settings: Settings; onClos
     ['', <kbd>Enter</kbd>, 'Submit; on an empty answer, don’t know'],
     ['', <kbd>Esc</kbd>, 'Pause'],
     settings.misclick && misclickKeyWorks(settings) && ['', <kbd>m</kbd>, 'After a wrong answer: it was a misclick'],
-    ['', <><kbd>{k.ccw}</kbd> <kbd>{k.cw}</kbd>{k.half && <> <kbd>{k.half}</kbd></>}</>, `AUF keys: U′, U${k.half ? ', U2' : ''} (with pre-AUF or AUF on)`],
+    (asksPre(settings) || asksPost(settings)) && ['', <><kbd>{k.ccw}</kbd> <kbd>{k.cw}</kbd>{k.half && <> <kbd>{k.half}</kbd></>}</>, `AUF keys: U′, U${k.half ? ', U2' : ''}`],
     ['', <kbd>`</kbd>, 'Switch between Random and Targeted'],
     ['Settings', <><kbd>[</kbd> <kbd>]</kbd></>, 'Previous / next section'],
     ['Stats', <><kbd>[</kbd> <kbd>]</kbd></>, 'Previous / next AUF filter'],

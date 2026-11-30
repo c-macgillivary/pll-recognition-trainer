@@ -677,6 +677,7 @@ export function Trainer(props: Props) {
                 trial={t}
                 outcome={st.outcome}
                 onMisclick={settings.misclick && st.pending ? misclick : undefined}
+                verb={settings.answerButtons ? 'pressed' : 'typed'}
                 showKey={!touchOnly && misclickKeyWorks(settings)}
               />
               <Reveal trial={t} settings={settings} retype={st.retype} shake={st.shake} caseWrong={!st.outcome.judgement.caseOk} />
@@ -773,9 +774,12 @@ function WrongVerdict({
   outcome,
   onMisclick,
   showKey,
+  verb,
 }: {
   trial: Trial;
   outcome: Outcome;
+  /** How answers are given: on-screen buttons are pressed, keys typed. */
+  verb: 'pressed' | 'typed';
   /** Set when the answer can still be called a misclick. */
   onMisclick?: () => void;
   showKey: boolean;
@@ -790,7 +794,7 @@ function WrongVerdict({
       </div>
       <div className="verdict-detail">
         <span>
-          You typed <strong>{outcome.answer ? describeAnswer(outcome.answer, trial.pre, trial.post) : "don't know"}</strong>
+          You {verb} <strong>{outcome.answer ? describeAnswer(outcome.answer, trial.pre, trial.post) : "don't know"}</strong>
         </span>
         {onMisclick && (
           <button
