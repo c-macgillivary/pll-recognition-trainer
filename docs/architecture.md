@@ -105,5 +105,4 @@ browser's copy with the cloud copy (`mergeSnapshots`):
 - clearing or replacing stats records `resetAt`, and older answers from the other side are
   dropped unless they're in the copy that did it.
 
-`firestore.rules` restricts each document to its owner. Setup is in
-[google-sync-setup.md](google-sync-setup.md).
+`firestore.rules` restricts each document to its owner.

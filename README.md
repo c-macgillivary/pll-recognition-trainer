@@ -60,8 +60,7 @@ answer with the time you took, or is left out of your stats (Settings → Input)
   turn the cube for each case, like a real solve (you choose how much)
 - **Stats**: per case and per group, averages and your most common mix-ups
 - **Backups**: export and import your settings and stats
-- **Google sync**: optional, to keep everything in sync across devices
-  ([setup](docs/google-sync-setup.md))
+- **Google sync**: optional, sign in to keep everything in sync across devices
 
 Your data is saved in your browser. It stays after closing the tab, but not in private windows.
 

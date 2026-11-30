@@ -23,10 +23,7 @@ export function SyncSection({ state, sync }: { state: SyncState; sync: SyncContr
     <div className="field sync-field">
       <div className="field-label">Google sync</div>
       {state.kind === 'off' && (
-        <p className="hint">
-          Sync isn't set up for this copy of the trainer. Whoever hosts it can turn it on with a free Firebase project:
-          see <code>docs/google-sync-setup.md</code>.
-        </p>
+        <p className="hint">Google sync isn't available in this copy of the trainer.</p>
       )}
       {state.kind === 'starting' && <p className="hint">Checking whether you're signed in…</p>}
       {state.kind === 'signed-out' && (

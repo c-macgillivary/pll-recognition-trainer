@@ -13,10 +13,9 @@ coverage/
 *.log
 logs/
 
-# Environment files (an .env.example is still committed)
+# Environment files
 .env
 .env.*
-!.env.example
 *.local
 
 # Hosting / deploy tool state
