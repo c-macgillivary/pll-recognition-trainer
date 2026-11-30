@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import type { ColorKey } from '../cube/colors';
 
 export interface FaceSpec {
@@ -33,8 +33,10 @@ interface Props {
   /** Leave room for the flaps even when they aren't shown, so the cube doesn't move. */
   reserveFlaps?: boolean;
   /**
-   * Drop shadow and (in CSS) a coloured glow under the cube. Drawn inside the picture so the
-   * labels under it stay crisp.
+   * The main cube: wrapped in a box (which gets `className`) with the face labels on a layer of
+   * their own, so the shadow and the right / wrong glow (CSS filters on the cube layer) leave the
+   * labels crisp. The effects are plain CSS filters on the element: SVG <filter>s inside the
+   * picture were mis-painted by Safari on iOS (stickers missing, stray bits left behind).
    */
   shadow?: boolean;
   className?: string;
@@ -116,7 +118,6 @@ export function IsoCube({
   style,
   title,
 }: Props) {
-  const uid = `cube${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const P = projector(yaw, pitch);
   const stickers: { pts: string; fill: string }[] = [];
   const add = (cell: (s: number, t: number) => P2, fill: string) => {
@@ -181,54 +182,59 @@ export function IsoCube({
   const labelY = maxY + 0.42;
   const labelX = [P(0, -1.5, 1.5)[0], P(1.5, -1.5, 0)[0]];
 
-  return (
+  const viewBox = `${minX.toFixed(3)} ${minY.toFixed(3)} ${(maxX - minX).toFixed(3)} ${(maxY - minY + labelH).toFixed(3)}`;
+  const labelText =
+    labels &&
+    labels.map((text, i) => (
+      <text key={i} x={labelX[i]} y={labelY} className={`cube-label ${frontLabel === i ? 'front' : ''}`}>
+        {text}
+      </text>
+    ));
+
+  const art = (
     <svg
-      className={className}
+      className={shadow ? 'iso-cube-art' : className}
       style={style}
-      viewBox={`${minX.toFixed(3)} ${minY.toFixed(3)} ${(maxX - minX).toFixed(3)} ${(maxY - minY + labelH).toFixed(3)}`}
+      viewBox={viewBox}
       role="img"
       aria-label={title ?? 'Cube'}
     >
       {title && <title>{title}</title>}
-      {shadow && (
-        <defs>
-          <filter id={`${uid}-glow`} x="-40%" y="-40%" width="180%" height="180%">
-            <feDropShadow className="cube-glow" dx={0} dy={0} stdDeviation={0.16} />
-          </filter>
-          <filter id={`${uid}-shadow`} x="-40%" y="-40%" width="180%" height="180%">
-            <feDropShadow className="cube-shadow" dx={0} dy={0.16} stdDeviation={0.13} />
-          </filter>
-        </defs>
-      )}
-      <g filter={shadow ? `url(#${uid}-glow)` : undefined}>
-        <g filter={shadow ? `url(#${uid}-shadow)` : undefined}>
-          {flaps && (
-            <g className="flaps">
-              {flapBodies.map((f, i) => (
-                <polygon key={i} points={poly(f)} className="cube-body flap-frame" strokeWidth={0.12} strokeLinejoin="round" />
-              ))}
-              {flapStickers.map((s, i) => (
-                <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
-              ))}
-            </g>
-          )}
-          {faces.map((f, i) => (
-            <polygon key={i} points={poly(f)} className="cube-body cube-frame" strokeWidth={0.14} strokeLinejoin="round" />
+      {flaps && (
+        <g className="flaps">
+          {flapBodies.map((f, i) => (
+            <polygon key={i} points={poly(f)} className="cube-body flap-frame" strokeWidth={0.12} strokeLinejoin="round" />
           ))}
-          {stickers.map((s, i) => (
+          {flapStickers.map((s, i) => (
             <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
           ))}
         </g>
-      </g>
-      {labels && (
+      )}
+      {faces.map((f, i) => (
+        <polygon key={i} points={poly(f)} className="cube-body cube-frame" strokeWidth={0.14} strokeLinejoin="round" />
+      ))}
+      {stickers.map((s, i) => (
+        <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
+      ))}
+      {!shadow && labelText && (
         <g fontSize={0.3} textAnchor="middle">
-          {labels.map((text, i) => (
-            <text key={i} x={labelX[i]} y={labelY} className={`cube-label ${frontLabel === i ? 'front' : ''}`}>
-              {text}
-            </text>
-          ))}
+          {labelText}
         </g>
       )}
     </svg>
+  );
+  if (!shadow) return art;
+  return (
+    <div className={`iso-cube ${className ?? ''}`}>
+      {art}
+      {labelText && (
+        // Same viewBox and box as the cube layer, so the labels sit exactly where they would inside it.
+        <svg className="iso-cube-labels" viewBox={viewBox} aria-hidden="true">
+          <g fontSize={0.3} textAnchor="middle">
+            {labelText}
+          </g>
+        </svg>
+      )}
+    </div>
   );
 }

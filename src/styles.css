@@ -18,10 +18,10 @@
   --good-soft: rgba(60, 207, 134, 0.14);
   --bad-soft: rgba(255, 97, 112, 0.14);
   --cube-body: #0a0b0e;
-  /* The cube picture's outer outline (cube units) and the darkness of its shadow. */
+  /* The cube picture's outer outline (cube units) and its shadow. */
   --cube-outline: 0.14;
   --flap-outline: 0.12;
-  --cube-shadow: 0.35;
+  --cube-shadow: rgba(0, 0, 0, 0.35);
   --series-1: #3987e5;
   --grid: #2a2f3a;
   --arrow: #101216;
@@ -53,7 +53,7 @@
     --cube-body: #16181d;
   --cube-outline: 0.07;
   --flap-outline: 0.01;
-  --cube-shadow: 0;
+  --cube-shadow: transparent;
     --series-1: #2a78d6;
     --grid: #e3e6ec;
     --arrow: #16181d;
@@ -82,7 +82,7 @@
   --cube-body: #16181d;
   --cube-outline: 0.07;
   --flap-outline: 0.01;
-  --cube-shadow: 0;
+  --cube-shadow: transparent;
   --series-1: #2a78d6;
   --grid: #e3e6ec;
   --arrow: #16181d;
@@ -324,29 +324,36 @@ main {
   display: flex;
   justify-content: center;
 }
+/*
+ * The main cube: the picture, with the face labels on a layer over it. The shadow and the
+ * right / wrong glow are CSS filters on the picture only, so the labels stay crisp.
+ */
 .cube-main {
+  position: relative;
   width: var(--cube-w);
-  height: auto;
-  display: block;
-  /* The shadow and glow are drawn inside the picture and reach past its edges. */
-  overflow: visible;
 }
 .cube-main.dim {
   opacity: 0.4;
 }
-.cube-shadow {
-  flood-color: #000;
-  flood-opacity: var(--cube-shadow);
+.iso-cube-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 22px var(--cube-shadow));
+  transition: filter 0.2s;
 }
-.cube-glow {
-  flood-color: transparent;
-  transition: flood-color 0.2s;
+.iso-cube-labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
-.phase-correct .cube-glow {
-  flood-color: var(--good-soft);
+.phase-correct .iso-cube-art {
+  filter: drop-shadow(0 0 22px var(--good-soft)) drop-shadow(0 14px 22px var(--cube-shadow));
 }
-.phase-wrong .cube-glow {
-  flood-color: var(--bad-soft);
+.phase-wrong .iso-cube-art {
+  filter: drop-shadow(0 0 22px var(--bad-soft)) drop-shadow(0 14px 22px var(--cube-shadow));
 }
 .cube-frame {
   stroke-width: var(--cube-outline);
@@ -510,8 +517,8 @@ main {
   color: var(--text);
 }
 /* After "don't know": no red glow, nothing was answered wrong. */
-.play.unknown .cube-glow {
-  flood-color: transparent;
+.play.unknown .iso-cube-art {
+  filter: drop-shadow(0 14px 22px var(--cube-shadow));
 }
 .verdict.bad {
   color: var(--bad);
@@ -1623,6 +1630,9 @@ button:disabled {
 }
 .trainer.fit .cube-main {
   width: 100%;
+  height: 100%;
+}
+.trainer.fit .iso-cube-art {
   height: 100%;
 }
 .trainer.fit .side-col {
