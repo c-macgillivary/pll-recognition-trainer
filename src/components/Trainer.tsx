@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { applyU, AUF_LABEL, describeAufs, makeState, normalize, type CaseId, type LLState } from '../cube/pll';
 import { orientation, topRow, type Orientation } from '../cube/colors';
 import { describeAnswer, isAufMistake, keysFor, parseInput, prettyCase, type Answer, type InputOptions, type Parsed } from '../lib/input';
-import { generateTrial, judge, perAlg, representative, scaleVariation, SIDE_NAME, viewFaces, type Judgement, type Trial } from '../lib/trial';
+import { generateTrial, judge, perAlg, scaleVariation, solutionFor, SIDE_NAME, viewFaces, type Judgement, type Trial } from '../lib/trial';
 import { asMisclickCorrect, formatMs, formatPct, summarize, type Attempt } from '../lib/stats';
 import { asksPost, asksPre, aufModeOf, misclickKeyWorks, type Settings } from '../lib/settings';
 import { IsoCube, viewAngles, type FaceSpec } from './IsoCube';
@@ -178,7 +178,7 @@ export function Trainer(props: Props) {
         attempt.q = q;
       }
       if (t.pre || t.post) {
-        const rep = representative(t.expected);
+        const rep = solutionFor(t, answer);
         if (t.pre) {
           attempt.ep = rep.pre;
           if (answer) attempt.tp = answer.pre;
@@ -686,6 +686,7 @@ export function Trainer(props: Props) {
                 retype={st.retype}
                 shake={st.shake}
                 caseWrong={!st.outcome.judgement.caseOk}
+                answer={st.outcome.answer}
                 // An AUF that was given wrong: its correct value is shown in green.
                 preWrong={!!st.outcome.answer && !st.outcome.judgement.preOk}
                 postWrong={!!st.outcome.answer && !st.outcome.judgement.postOk}
@@ -866,6 +867,7 @@ function Reveal({
   retype,
   shake,
   caseWrong,
+  answer,
   preWrong,
   postWrong,
 }: {
@@ -875,11 +877,14 @@ function Reveal({
   shake: number;
   /** Recognition rules only help when the case itself was missed, not just the AUF. */
   caseWrong: boolean;
+  /** What was answered: a valid pre-AUF picks the solution shown. */
+  answer: Answer | null;
   /** The pre-AUF / AUF after was answered wrong: its correct value is shown in green. */
   preWrong: boolean;
   postWrong: boolean;
 }) {
-  const rep = representative(trial.expected);
+  // The most efficient solution, or the one that goes with a valid pre-AUF that was given.
+  const rep = solutionFor(trial, answer);
   const anyAuf = trial.pre || trial.post;
   const main = viewSetup(settings);
   const keys = keysFor(trial.caseId, trial.pre ? rep.pre : null, trial.post ? rep.post : null, settings.aufKeys, trial.letter);

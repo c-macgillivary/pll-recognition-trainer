@@ -86,6 +86,17 @@ const preRank = (p: Solution) => AUF_PREFERENCE.indexOf(p.pre);
 export const representative = (e: Expected): Solution =>
   e.pairs.reduce((best, p) => (preRank(p) < preRank(best) ? p : best), e.pairs[0]);
 
+/**
+ * The solution to show for an answer: the one that starts with the pre-AUF given, when that was a
+ * valid one (so the AUF after matches it); otherwise the most efficient one.
+ */
+export function solutionFor(t: Pick<Trial, 'pre' | 'expected'>, answer: Pick<Answer, 'pre'> | null): Solution {
+  const best = representative(t.expected);
+  if (!t.pre || !answer || answer.pre === best.pre) return best;
+  const theirs = t.expected.pairs.filter((p) => p.pre === answer.pre);
+  return theirs.find((p) => p.alg === best.alg) ?? theirs[0] ?? best;
+}
+
 /** The best solution for each algorithm, in algorithm order. */
 export function perAlg(e: Expected, count: number): Solution[] {
   const out: Solution[] = [];

@@ -3,7 +3,7 @@ import { CASE_IDS, CASES, makeState, type CaseId, type LLState } from '../cube/p
 import { analyseAlg } from '../cube/algs';
 import { orientation } from '../cube/colors';
 import { GROUPS, groupOf, viewKey, viewOf } from '../cube/recognition';
-import { expectedFor, generateTrial, judge, perAlg, representative, scaleVariation, viewOptions, viewProbabilities, type Trial } from './trial';
+import { expectedFor, generateTrial, judge, perAlg, representative, scaleVariation, solutionFor, viewOptions, viewProbabilities, type Trial } from './trial';
 import { defaultSettings, misclickKeyWorks, sanitizeSettings } from './settings';
 import type { Attempt } from './stats';
 import type { Answer } from './input';
@@ -61,6 +61,20 @@ describe('judge', () => {
     const p = trial('H', 0, 2, false, true);
     expect(p.expected.post).toEqual([2]);
     expect(representative(p.expected)).toMatchObject({ pre: 0, post: 2 });
+  });
+
+  it('shows the solution for a valid pre-AUF that was given, or else the most efficient one', () => {
+    const t = trial('H', 0, 2, true, true);
+    const best = representative(t.expected);
+    for (const p of t.expected.pairs) {
+      // A valid pre-AUF (even with a wrong AUF after): its own AUF after is shown.
+      expect(solutionFor(t, ans('H', p.pre, (p.post + 1) % 4))).toMatchObject({ pre: p.pre, post: p.post });
+    }
+    expect(solutionFor(t, null)).toEqual(best);
+    const g = trial('Ga', 1, 3, true, true);
+    // An invalid pre-AUF falls back to the most efficient solution.
+    const wrongPre = [0, 1, 2, 3].find((n) => !g.expected.pre.includes(n))!;
+    expect(solutionFor(g, ans('Ga', wrongPre, 0))).toEqual(representative(g.expected));
   });
 });
 
