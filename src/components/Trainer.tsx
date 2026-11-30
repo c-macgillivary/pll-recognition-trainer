@@ -847,9 +847,7 @@ function Reveal({
           </div>
         )}
         {symmetric && <div className="muted small">Symmetric: other angles work too, with a matching AUF after.</div>}
-        <div className="muted">
-          Keys: <kbd>{keys}</kbd>
-        </div>
+        <ContinueHint settings={settings} keys={keys} button={trial.letter ? keys.toUpperCase() : trial.caseId} retype={retype} shake={shake} />
         <ul className="reveal-algs">
           {each.map((sol) => (
             <li key={sol.alg} className={sol.alg === rep.alg && each.length > 1 ? 'best' : ''}>
@@ -895,20 +893,50 @@ function Reveal({
           </figure>
         )}
       </div>
-      <div className="continue">
-        {settings.afterMistake === 'retype' ? (
-          <>
-            Type <kbd>{keys}</kbd> to continue{' '}
-            <span key={shake} className={`retype ${shake ? 'shake' : ''}`}>
-              {retype}
-            </span>
-          </>
-        ) : (
-          <>
-            Press <kbd>Space</kbd> to continue
-          </>
-        )}
+    </div>
+  );
+}
+
+/**
+ * How to go on after a wrong answer, right under the answer. With on-screen buttons those are
+ * what's hinted (typing still works); otherwise the keys, AUFs included.
+ */
+function ContinueHint({
+  settings,
+  keys,
+  button,
+  retype,
+  shake,
+}: {
+  settings: Settings;
+  /** What to type to go on. */
+  keys: string;
+  /** The answer button to tap to go on. */
+  button: string;
+  retype: string;
+  shake: number;
+}) {
+  const retyping = settings.afterMistake === 'retype';
+  if (settings.answerButtons) {
+    return (
+      <div key={shake} className={`continue ${shake ? 'shake' : ''}`}>
+        Press <strong>{retyping ? button : 'Next'}</strong> to continue
       </div>
+    );
+  }
+  if (!retyping) {
+    return (
+      <div className="continue">
+        Press <kbd>Space</kbd> to continue
+      </div>
+    );
+  }
+  return (
+    <div className="continue">
+      Type <kbd>{keys}</kbd> to continue{' '}
+      <span key={shake} className={`retype ${shake ? 'shake' : ''}`}>
+        {retype}
+      </span>
     </div>
   );
 }
