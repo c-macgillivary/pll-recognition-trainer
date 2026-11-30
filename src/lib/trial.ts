@@ -63,6 +63,11 @@ export function randomVariation(rand: () => number = Math.random): Variation {
   return { yaw: spread(6), pitch: spread(4), roll: spread(6), x: spread(5), y: spread(4) };
 }
 
+/** The variation made `amount` times bigger or smaller. */
+export function scaleVariation(v: Variation, amount: number): Variation {
+  return { yaw: v.yaw * amount, pitch: v.pitch * amount, roll: v.roll * amount, x: v.x * amount, y: v.y * amount };
+}
+
 const unique = (xs: number[]) => [...new Set(xs)];
 
 export function expectedFor(ll: LLState, exacts: LLState[]): Expected {

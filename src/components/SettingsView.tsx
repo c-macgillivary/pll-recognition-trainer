@@ -6,7 +6,7 @@ import { viewOptions } from '../lib/trial';
 import { analyseAlg, splitAlgs } from '../cube/algs';
 import { COLOR_KEYS, COLOR_NAMES, DEFAULT_COLORS, opposite, type ColorKey, type Orientation } from '../cube/colors';
 import { keysFor, validAufKeys, type AufKeys } from '../lib/input';
-import type { Settings } from '../lib/settings';
+import { VARY_MAX, VARY_MIN, type Settings } from '../lib/settings';
 import type { Attempt } from '../lib/stats';
 import { TopView } from './TopView';
 import { useIconOrientation } from './StatsView';
@@ -371,6 +371,20 @@ function AppearanceSection({ settings, update }: SectionProps) {
       <Check checked={settings.varyCube} onChange={(varyCube) => update({ varyCube })}>
         Move and turn the cube a little for each case, like picking up a real cube mid-solve
       </Check>
+      <div className="field sub-field">
+        <Slider
+          id="vary-amount"
+          label="How much it moves and turns"
+          min={VARY_MIN}
+          max={VARY_MAX}
+          step={0.25}
+          value={settings.varyAmount}
+          format={(v) => `${v}×`}
+          ends={['Subtle', 'A lot']}
+          disabled={!settings.varyCube}
+          onChange={(varyAmount) => update({ varyAmount })}
+        />
+      </div>
       <Check checked={settings.faceLabels} onChange={(faceLabels) => update({ faceLabels })}>
         Label the faces under the cube (Front / Right)
       </Check>

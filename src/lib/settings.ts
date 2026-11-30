@@ -44,6 +44,8 @@ export interface Settings {
   cubeAngle: 'front' | 'corner';
   /** Shift and turn the picture a little for each case, like a real cube in your hands. */
   varyCube: boolean;
+  /** How far the picture moves and turns when `varyCube` is on: 1 is the standard amount. */
+  varyAmount: number;
   faceLabels: boolean;
   f2l: 'color' | 'gray';
   theme: 'auto' | 'dark' | 'light';
@@ -86,11 +88,16 @@ const BASE_DEFAULTS: Omit<Settings, 'answerButtons' | 'buttonImages'> = {
   view: 'FR',
   cubeAngle: 'front',
   varyCube: false,
+  varyAmount: 1,
   faceLabels: true,
   f2l: 'color',
   theme: 'auto',
   algs: {},
 };
+
+/** The range of the cube picture variation slider, as multiples of the standard amount. */
+export const VARY_MIN = 0.5;
+export const VARY_MAX = 3;
 
 /** This device's defaults. */
 export const DEFAULT_SETTINGS: Settings = defaultSettings(PLATFORM);
@@ -174,6 +181,7 @@ export function sanitizeSettings(raw: unknown, platform: Platform = PLATFORM): S
     view: pick(raw.view, ['FR', 'LF'] as const, d.view),
     cubeAngle: pick(raw.cubeAngle, ['front', 'corner'] as const, d.cubeAngle),
     varyCube: bool(raw.varyCube, d.varyCube),
+    varyAmount: num(raw.varyAmount, VARY_MIN, VARY_MAX, d.varyAmount),
     faceLabels: bool(raw.faceLabels, d.faceLabels),
     f2l: pick(raw.f2l, ['color', 'gray'] as const, d.f2l),
     theme: pick(raw.theme, ['auto', 'dark', 'light'] as const, d.theme),

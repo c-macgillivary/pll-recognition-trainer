@@ -1520,6 +1520,23 @@ button:disabled {
 .sub-check {
   margin: -6px 0 0 26px;
 }
+.sub-field {
+  margin-left: 26px;
+}
+.slider-field.disabled {
+  opacity: 0.45;
+}
+.slider:disabled {
+  cursor: default;
+}
+.slider:disabled::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.4);
+  transform: none;
+}
+.slider:disabled::-moz-range-thumb {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.4);
+  transform: none;
+}
 
 /* ---------- On-screen buttons ---------- */
 

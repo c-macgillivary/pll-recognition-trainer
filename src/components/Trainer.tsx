@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, t
 import { applyU, AUF_LABEL, describeAufs, makeState, normalize, type CaseId, type LLState } from '../cube/pll';
 import { orientation, topRow, type Orientation } from '../cube/colors';
 import { describeAnswer, isAufMistake, keysFor, parseInput, prettyCase, type Answer, type InputOptions, type Parsed } from '../lib/input';
-import { generateTrial, judge, perAlg, representative, SIDE_NAME, viewFaces, type Judgement, type Trial } from '../lib/trial';
+import { generateTrial, judge, perAlg, representative, scaleVariation, SIDE_NAME, viewFaces, type Judgement, type Trial } from '../lib/trial';
 import { formatMs, formatPct, summarize, type Attempt } from '../lib/stats';
 import { asksPost, asksPre, aufModeOf, type Settings } from '../lib/settings';
 import { IsoCube, viewAngles, type FaceSpec } from './IsoCube';
@@ -484,7 +484,8 @@ export function Trainer(props: Props) {
   const main = viewSetup(settings);
   const hiddenFaces = viewFaces(settings.view, true);
   // The picture's shift and turn belong to the case, so they stay put through a reveal or pause.
-  const vary = settings.varyCube ? shown?.variation : undefined;
+  // The amount is applied here, so moving the slider changes the case on screen too.
+  const vary = settings.varyCube && shown?.variation ? scaleVariation(shown.variation, settings.varyAmount) : undefined;
   // On-screen buttons: the cube, answer and buttons are sized to fit the screen together.
   const pad = settings.answerButtons;
   const fit = pad && st.phase !== 'summary';

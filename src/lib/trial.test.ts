@@ -3,7 +3,7 @@ import { CASE_IDS, CASES, makeState, type CaseId, type LLState } from '../cube/p
 import { analyseAlg } from '../cube/algs';
 import { orientation } from '../cube/colors';
 import { GROUPS, groupOf, viewKey, viewOf } from '../cube/recognition';
-import { expectedFor, generateTrial, judge, perAlg, representative, viewOptions, viewProbabilities, type Trial } from './trial';
+import { expectedFor, generateTrial, judge, perAlg, representative, scaleVariation, viewOptions, viewProbabilities, type Trial } from './trial';
 import { defaultSettings, sanitizeSettings } from './settings';
 import type { Attempt } from './stats';
 import type { Answer } from './input';
@@ -229,6 +229,14 @@ describe('cube picture variation', () => {
       expect(Math.abs(v.x)).toBeLessThanOrEqual(5);
       expect(Math.abs(v.y)).toBeLessThanOrEqual(4);
     }
+  });
+
+  it('scales with the amount setting, kept in range', () => {
+    expect(sanitizeSettings({}).varyAmount).toBe(1);
+    expect(sanitizeSettings({ varyAmount: 2.5 }).varyAmount).toBe(2.5);
+    expect(sanitizeSettings({ varyAmount: 10 }).varyAmount).toBe(3);
+    expect(sanitizeSettings({ varyAmount: 0 }).varyAmount).toBe(0.5);
+    expect(scaleVariation({ yaw: 2, pitch: -1, roll: 3, x: 1, y: -2 }, 2)).toEqual({ yaw: 4, pitch: -2, roll: 6, x: 2, y: -4 });
   });
 });
 

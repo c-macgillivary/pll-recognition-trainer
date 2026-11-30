@@ -54,8 +54,35 @@ function projector(yawDeg: number, pitchDeg: number) {
   };
 }
 
-/** Gap around each sticker, in cube units (a sticker cell is 1 x 1), applied before projecting. */
+/** Gap around each sticker, as a share of the sticker cell as it appears on screen. */
 const MARGIN = 0.075;
+/**
+ * Smallest gap around a sticker on screen, in cube units. A face seen at a steep angle is squashed,
+ * and with it the gaps; this keeps them visible (the sticker outline already covers 0.0175 of it).
+ */
+const MIN_GAP = 0.05;
+/** Never inset more than this share of the cell, so stickers on a nearly edge-on face don't vanish. */
+const MAX_INSET = 0.3;
+
+/**
+ * The sticker inside one cell, given the cell as `cell(s, t)` for s, t in 0..1 (already projected).
+ * The gap is worked out on screen, so it stays visible however the face is turned.
+ */
+function stickerIn(cell: (s: number, t: number) => P2): P2[] | null {
+  const o = cell(0, 0);
+  const u: P2 = [cell(1, 0)[0] - o[0], cell(1, 0)[1] - o[1]];
+  const v: P2 = [cell(0, 1)[0] - o[0], cell(0, 1)[1] - o[1]];
+  const area = Math.abs(u[0] * v[1] - u[1] * v[0]);
+  if (area < 1e-6) return null;
+  // On-screen width of the cell across each pair of sides.
+  const acrossU = area / Math.hypot(...u); // between the two sides that run along u
+  const acrossV = area / Math.hypot(...v);
+  const inset = (across: number) => Math.min(Math.max(MARGIN * across, MIN_GAP), MAX_INSET * across) / across;
+  const a = inset(acrossV); // share of u taken off each end
+  const b = inset(acrossU); // share of v taken off each end
+  const at = (p: number, q: number): P2 => [o[0] + u[0] * p + v[0] * q, o[1] + u[1] * p + v[1] * q];
+  return [at(a, b), at(1 - a, b), at(1 - a, 1 - b), at(a, 1 - b)];
+}
 const GRAY = '#5b606b';
 
 const poly = (pts: P2[]) => pts.map((p) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`).join(' ');
@@ -85,8 +112,10 @@ export function IsoCube({
 }: Props) {
   const P = projector(yaw, pitch);
   const stickers: { pts: string; fill: string }[] = [];
-  const add = (corners: P2[], fill: string) => stickers.push({ pts: poly(corners), fill });
-  const m = MARGIN;
+  const add = (cell: (s: number, t: number) => P2, fill: string) => {
+    const pts = stickerIn(cell);
+    if (pts) stickers.push({ pts: poly(pts), fill });
+  };
   const sideFill = (face: FaceSpec, row: number, col: number) =>
     row === 0 ? colors[face.top[col]] : f2lGray ? GRAY : colors[face.base];
 
@@ -94,17 +123,16 @@ export function IsoCube({
     for (let j = 0; j < 3; j++) {
       const x = -1.5 + i;
       const z = -1.5 + j;
-      add([P(x + m, 1.5, z + m), P(x + 1 - m, 1.5, z + m), P(x + 1 - m, 1.5, z + 1 - m), P(x + m, 1.5, z + 1 - m)], colors[up]);
+      add((s, t) => P(x + s, 1.5, z + t), colors[up]);
     }
   }
   for (let r = 0; r < 3; r++) {
-    const yTop = 1.5 - r - m;
-    const yBot = 0.5 - r + m;
+    const y = 1.5 - r;
     for (let c = 0; c < 3; c++) {
       const x = -1.5 + c; // left face, left to right
-      add([P(x + m, yTop, 1.5), P(x + 1 - m, yTop, 1.5), P(x + 1 - m, yBot, 1.5), P(x + m, yBot, 1.5)], sideFill(left, r, c));
+      add((s, t) => P(x + s, y - t, 1.5), sideFill(left, r, c));
       const z = 1.5 - c; // right face, front edge to back edge
-      add([P(1.5, yTop, z - m), P(1.5, yTop, z - 1 + m), P(1.5, yBot, z - 1 + m), P(1.5, yBot, z - m)], sideFill(right, r, c));
+      add((s, t) => P(1.5, y - t, z - s), sideFill(right, r, c));
     }
   }
 
@@ -129,15 +157,11 @@ export function IsoCube({
   if (flaps) {
     for (let c = 0; c < 3; c++) {
       const xa = 1.5 - c;
-      flapStickers.push({
-        pts: poly([backA(xa - m, m), backA(xa - 1 + m, m), backA(xa - 1 + m, 1 - m), backA(xa - m, 1 - m)]),
-        fill: colors[flaps.left[c]],
-      });
       const zb = -1.5 + c;
-      flapStickers.push({
-        pts: poly([backB(zb + m, m), backB(zb + 1 - m, m), backB(zb + 1 - m, 1 - m), backB(zb + m, 1 - m)]),
-        fill: colors[flaps.right[c]],
-      });
+      const a = stickerIn((s, t) => backA(xa - s, t));
+      const b = stickerIn((s, t) => backB(zb + s, t));
+      if (a) flapStickers.push({ pts: poly(a), fill: colors[flaps.left[c]] });
+      if (b) flapStickers.push({ pts: poly(b), fill: colors[flaps.right[c]] });
     }
   }
   const all = [...faces.flat(), ...(flaps || reserveFlaps ? flapBodies.flat() : [])];
