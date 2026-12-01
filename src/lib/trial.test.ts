@@ -240,8 +240,9 @@ describe('cube picture variation', () => {
       expect(Math.abs(v.yaw)).toBeLessThanOrEqual(6);
       expect(Math.abs(v.pitch)).toBeLessThanOrEqual(4);
       expect(Math.abs(v.roll)).toBeLessThanOrEqual(6);
-      expect(Math.abs(v.x)).toBeLessThanOrEqual(5);
-      expect(Math.abs(v.y)).toBeLessThanOrEqual(4);
+      // Shifted a little: at most an eighth of a sticker.
+      expect(Math.abs(v.x)).toBeLessThanOrEqual(0.12 + 1e-9);
+      expect(Math.abs(v.y)).toBeLessThanOrEqual(0.1 + 1e-9);
     }
   });
 
@@ -250,7 +251,7 @@ describe('cube picture variation', () => {
     expect(sanitizeSettings({ varyAmount: 2.5 }).varyAmount).toBe(2.5);
     expect(sanitizeSettings({ varyAmount: 10 }).varyAmount).toBe(3);
     expect(sanitizeSettings({ varyAmount: 0 }).varyAmount).toBe(0.5);
-    expect(scaleVariation({ yaw: 2, pitch: -1, roll: 3, x: 1, y: -2 }, 2)).toEqual({ yaw: 4, pitch: -2, roll: 6, x: 2, y: -4 });
+    expect(scaleVariation({ yaw: 2, pitch: -1, roll: 3, x: 0.1, y: -0.05 }, 2)).toEqual({ yaw: 4, pitch: -2, roll: 6, x: 0.2, y: -0.1 });
   });
 });
 

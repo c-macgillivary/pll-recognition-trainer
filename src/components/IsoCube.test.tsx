@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { IsoCube, viewAngles } from './IsoCube';
 import { DEFAULT_COLORS } from '../cube/colors';
 import { VARY_MAX } from '../lib/settings';
+import { scaleVariation, VARIATION_LIMITS } from '../lib/trial';
 
 type Pt = [number, number];
 
@@ -63,6 +64,56 @@ describe('IsoCube', () => {
       }
     }
     expect(checked).toBeGreaterThan(1000);
+  });
+
+  it('keeps every turn and shift of a case inside one fixed box, outline included', () => {
+    const L = scaleVariation(VARIATION_LIMITS, VARY_MAX);
+    const bases = [viewAngles(true, 'front'), viewAngles(false, 'front'), viewAngles(true, 'corner')];
+    for (const base of bases) {
+      const boxes = new Set<string>();
+      for (const a of [-1, -0.4, 0, 0.7, 1]) {
+        for (const b of [-1, 0.3, 1]) {
+          for (const c of [-1, -0.6, 0.2, 1]) {
+            for (const [sx, sy] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) {
+              const roll = c * L.roll;
+              const shift = { x: sx * L.x, y: sy * L.y };
+              const markup = renderToStaticMarkup(
+                <IsoCube
+                  left={face}
+                  right={face}
+                  up="Y"
+                  colors={DEFAULT_COLORS}
+                  yaw={base.yaw + a * L.yaw}
+                  pitch={base.pitch + b * L.pitch}
+                  roll={roll}
+                  shift={shift}
+                  frame={{ yaw: base.yaw, pitch: base.pitch, slack: L }}
+                  flaps={{ left: face.top, right: face.top }}
+                  reserveFlaps
+                />,
+              );
+              const viewBox = markup.match(/viewBox="([^"]+)"/)![1];
+              boxes.add(viewBox);
+              const [minX, minY, w, h] = viewBox.split(' ').map(Number);
+              const t = (roll * Math.PI) / 180;
+              const edge = 0.07; // half the cube's outline
+              for (const p of polygons(markup)) {
+                for (const [x, y] of p.pts) {
+                  const X = x * Math.cos(t) - y * Math.sin(t) + shift.x;
+                  const Y = x * Math.sin(t) + y * Math.cos(t) + shift.y;
+                  expect(X - edge).toBeGreaterThanOrEqual(minX);
+                  expect(X + edge).toBeLessThanOrEqual(minX + w);
+                  expect(Y - edge).toBeGreaterThanOrEqual(minY);
+                  expect(Y + edge).toBeLessThanOrEqual(minY + h);
+                }
+              }
+            }
+          }
+        }
+      }
+      // Same box for every variation: the picture never changes size or moves on the page.
+      expect(boxes.size).toBe(1);
+    }
   });
 
   it('keeps the face labels on their own layer, out of the picture the shadow is on', () => {

@@ -45,11 +45,16 @@ export interface Trial {
   pattern: Six;
   patternKey: string;
   group: GroupId;
-  /** How the picture is shifted and turned for this case, when that setting is on. */
+  /** How the picture is turned and shifted for this case, when that setting is on. */
   variation?: Variation;
 }
 
-/** A small shift and turn of the cube picture: degrees, and percent of the picture's size. */
+/**
+ * A small turn and shift of the cube picture: turned round (yaw), tipped (pitch) and tilted
+ * (roll) in degrees, and shifted (x, y) in sticker widths. The cube is drawn in a frame with
+ * room for the largest variation, so it never moves out of its box into anything else on the
+ * page, and the page around it never changes size.
+ */
 export interface Variation {
   yaw: number;
   pitch: number;
@@ -58,9 +63,13 @@ export interface Variation {
   y: number;
 }
 
+/** The largest variation each way at the standard amount (1x). */
+export const VARIATION_LIMITS: Variation = { yaw: 6, pitch: 4, roll: 6, x: 0.12, y: 0.1 };
+
 export function randomVariation(rand: () => number = Math.random): Variation {
-  const spread = (max: number) => Math.round((rand() * 2 - 1) * max * 10) / 10;
-  return { yaw: spread(6), pitch: spread(4), roll: spread(6), x: spread(5), y: spread(4) };
+  const spread = (max: number, step: number) => Math.round(((rand() * 2 - 1) * max) / step) * step;
+  const L = VARIATION_LIMITS;
+  return { yaw: spread(L.yaw, 0.1), pitch: spread(L.pitch, 0.1), roll: spread(L.roll, 0.1), x: spread(L.x, 0.01), y: spread(L.y, 0.01) };
 }
 
 /** The variation made `amount` times bigger or smaller. */

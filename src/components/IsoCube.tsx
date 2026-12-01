@@ -21,6 +21,18 @@ interface Props {
   yaw?: number;
   /** How far the cube is tipped towards you to show the top (degrees). */
   pitch?: number;
+  /** Tilt of the whole picture (degrees, clockwise), around the middle of the cube. */
+  roll?: number;
+  /** Shift of the whole picture, in sticker widths (y down). */
+  shift?: { x: number; y: number };
+  /**
+   * A fixed frame for a cube that's turned and shifted a little differently each time: the
+   * picture's box fits the cube at these angles turned and shifted by up to `slack` each way, so
+   * it keeps the same size and place whatever the variation, and never reaches into anything
+   * around it. The labels sit under the faces as seen at these angles. Without it the box fits
+   * the cube as drawn.
+   */
+  frame?: { yaw: number; pitch: number; slack?: { yaw: number; pitch: number; roll: number; x: number; y: number } };
   /** Text under the left and right faces. */
   labels?: [string, string];
   /** Which label is the front face (drawn stronger). */
@@ -101,6 +113,21 @@ export const viewAngles = (frontOnLeft: boolean, style: 'front' | 'corner') =>
 /** How far the flaps lean back from vertical towards lying flat (degrees above horizontal). */
 const FLAP_TILT = 58;
 
+/**
+ * The corners that bound the picture as seen through `P`: the cube's, and the raised edges of the
+ * flaps when they're shown or room is kept for them. The cube's middle is at (0, 0).
+ */
+function outline(P: (x: number, y: number, z: number) => P2, withFlaps: boolean): P2[] {
+  const pts: P2[] = [];
+  for (const x of [-1.5, 1.5]) for (const y of [-1.5, 1.5]) for (const z of [-1.5, 1.5]) pts.push(P(x, y, z));
+  if (withFlaps) {
+    const up = Math.sin((FLAP_TILT * Math.PI) / 180);
+    const out = Math.cos((FLAP_TILT * Math.PI) / 180);
+    for (const v of [-1.5, 1.5]) pts.push(P(v, 1.5 + up, -1.5 - out), P(-1.5 - out, 1.5 + up, v));
+  }
+  return pts;
+}
+
 export function IsoCube({
   left,
   right,
@@ -109,6 +136,9 @@ export function IsoCube({
   f2lGray,
   yaw = 45,
   pitch = 35,
+  roll = 0,
+  shift,
+  frame,
   labels,
   frontLabel,
   flaps,
@@ -172,15 +202,38 @@ export function IsoCube({
       if (b) flapStickers.push({ pts: poly(b), fill: colors[flaps.right[c]] });
     }
   }
-  const all = [...faces.flat(), ...(flaps || reserveFlaps ? flapBodies.flat() : [])];
+  // The picture's box: the cube (with room for the flaps) at the frame's angles, turned and
+  // shifted by up to the frame's slack each way, so every variation of it fits the same box. The
+  // turns are sampled; the padding covers the little a sample can miss.
+  const fr = frame ?? { yaw, pitch };
+  const steps = (max = 0) => (max ? [-max, -max / 2, 0, max / 2, max] : [0]);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const dy of steps(frame?.slack?.yaw)) {
+    for (const dp of steps(frame?.slack?.pitch)) {
+      const pts = outline(projector(fr.yaw + dy, fr.pitch + dp), !!(flaps || reserveFlaps));
+      for (const dr of steps(frame?.slack?.roll)) {
+        const c = Math.cos((dr * Math.PI) / 180);
+        const s = Math.sin((dr * Math.PI) / 180);
+        for (const [x, y] of pts) {
+          xs.push(x * c - y * s);
+          ys.push(x * s + y * c);
+        }
+      }
+    }
+  }
   const pad = 0.2;
-  const minX = Math.min(...all.map((p) => p[0])) - pad;
-  const maxX = Math.max(...all.map((p) => p[0])) + pad;
-  const minY = Math.min(...all.map((p) => p[1])) - pad;
-  const maxY = Math.max(...all.map((p) => p[1])) + pad;
+  const slackX = Math.abs(frame?.slack?.x ?? 0);
+  const slackY = Math.abs(frame?.slack?.y ?? 0);
+  const minX = Math.min(...xs) - slackX - pad;
+  const maxX = Math.max(...xs) + slackX + pad;
+  const minY = Math.min(...ys) - slackY - pad;
+  const maxY = Math.max(...ys) + slackY + pad;
   const labelH = labels ? 0.75 : 0;
   const labelY = maxY + 0.42;
-  const labelX = [P(0, -1.5, 1.5)[0], P(1.5, -1.5, 0)[0]];
+  // Under the faces as seen at the frame's angles, so they stay put while the cube turns.
+  const PF = projector(fr.yaw, fr.pitch);
+  const labelX = [PF(0, -1.5, 1.5)[0], PF(1.5, -1.5, 0)[0]];
 
   const viewBox = `${minX.toFixed(3)} ${minY.toFixed(3)} ${(maxX - minX).toFixed(3)} ${(maxY - minY + labelH).toFixed(3)}`;
   const labelText =
@@ -200,22 +253,24 @@ export function IsoCube({
       aria-label={title ?? 'Cube'}
     >
       {title && <title>{title}</title>}
-      {flaps && (
-        <g className="flaps">
-          {flapBodies.map((f, i) => (
-            <polygon key={i} points={poly(f)} className="cube-body flap-frame" strokeWidth={0.12} strokeLinejoin="round" />
-          ))}
-          {flapStickers.map((s, i) => (
-            <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
-          ))}
-        </g>
-      )}
-      {faces.map((f, i) => (
-        <polygon key={i} points={poly(f)} className="cube-body cube-frame" strokeWidth={0.14} strokeLinejoin="round" />
-      ))}
-      {stickers.map((s, i) => (
-        <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
-      ))}
+      <g transform={[shift && `translate(${shift.x.toFixed(3)} ${shift.y.toFixed(3)})`, roll && `rotate(${roll.toFixed(2)})`].filter(Boolean).join(' ') || undefined}>
+        {flaps && (
+          <g className="flaps">
+            {flapBodies.map((f, i) => (
+              <polygon key={i} points={poly(f)} className="cube-body flap-frame" strokeWidth={0.12} strokeLinejoin="round" />
+            ))}
+            {flapStickers.map((s, i) => (
+              <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
+            ))}
+          </g>
+        )}
+        {faces.map((f, i) => (
+          <polygon key={i} points={poly(f)} className="cube-body cube-frame" strokeWidth={0.14} strokeLinejoin="round" />
+        ))}
+        {stickers.map((s, i) => (
+          <polygon key={i} points={s.pts} fill={s.fill} stroke={s.fill} strokeWidth={0.035} strokeLinejoin="round" />
+        ))}
+      </g>
       {!shadow && labelText && (
         <g fontSize={0.3} textAnchor="middle">
           {labelText}

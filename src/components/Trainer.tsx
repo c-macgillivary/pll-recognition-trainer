@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { applyU, AUF_LABEL, describeAufs, makeState, normalize, type CaseId, type LLState } from '../cube/pll';
 import { orientation, topRow, type Orientation } from '../cube/colors';
 import { describeAnswer, isAufMistake, keysFor, parseInput, prettyCase, type Answer, type InputOptions, type Parsed } from '../lib/input';
-import { generateTrial, judge, perAlg, scaleVariation, solutionFor, SIDE_NAME, viewFaces, type Judgement, type Trial } from '../lib/trial';
+import { generateTrial, judge, perAlg, scaleVariation, solutionFor, SIDE_NAME, VARIATION_LIMITS, viewFaces, type Judgement, type Trial } from '../lib/trial';
 import { asMisclickCorrect, formatMs, formatPct, summarize, type Attempt } from '../lib/stats';
 import { asksPost, asksPre, aufModeOf, misclickKeyWorks, type Settings } from '../lib/settings';
 import { IsoCube, viewAngles, type FaceSpec } from './IsoCube';
@@ -536,9 +536,14 @@ export function Trainer(props: Props) {
   const orient = shown?.orient ?? IDLE_ORIENT;
   const main = viewSetup(settings);
   const hiddenFaces = viewFaces(settings.view, true);
-  // The picture's shift and turn belong to the case, so they stay put through a reveal or pause.
+  // The picture's turn and shift belong to the case, so they stay put through a reveal or pause.
   // The amount is applied here, so moving the slider changes the case on screen too.
   const vary = settings.varyCube && shown?.variation ? scaleVariation(shown.variation, settings.varyAmount) : undefined;
+  // With variation on, the cube is drawn in a frame with room for the largest one, so the
+  // picture keeps its size and place from case to case (even paused, with no case shown).
+  const frame = settings.varyCube
+    ? { yaw: main.yaw, pitch: main.pitch, slack: scaleVariation(VARIATION_LIMITS, settings.varyAmount) }
+    : undefined;
   // On-screen buttons: the cube, answer and buttons are sized to fit the screen together.
   const pad = settings.answerButtons;
   const fit = pad && st.phase !== 'summary';
@@ -587,7 +592,9 @@ export function Trainer(props: Props) {
             f2lGray={settings.f2l === 'gray'}
             yaw={main.yaw + (vary?.yaw ?? 0)}
             pitch={main.pitch + (vary?.pitch ?? 0)}
-            style={vary ? { transform: `translate(${vary.x}%, ${vary.y}%) rotate(${vary.roll}deg)` } : undefined}
+            roll={vary?.roll}
+            shift={vary && { x: vary.x, y: vary.y }}
+            frame={frame}
             labels={main.labels}
             frontLabel={main.frontLabel}
             flaps={
